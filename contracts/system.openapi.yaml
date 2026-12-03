@@ -1,0 +1,4123 @@
+openapi: 3.0.3
+info:
+  title: L3 System API
+  version: 0.1.0-nb7
+  description: L3 System API
+x-l3-origin: verified
+servers:
+  - url: /
+    description: |-
+      同源部署（方案 B：门户由同一个 Tomcat 直出，接口走 /vdms）。
+      **/vdms/alarmSetting/** 与 **/vdms/system/** 均已收敛到 api-gateway 8180 分流 system-service 8192**
+      /vdms/kpi/** 同批经 8180 分流 kpi-service 8189
+tags:
+  - name: alarm-setting
+    description: 报警阈值设置（增删改查）
+components:
+  schemas:
+    AlarmSetting:
+      type: object
+      properties:
+        settingId:
+          type: integer
+          description: 主键，自增
+        alarmCode:
+          type: string
+        alarmName:
+          type: string
+        alarmItem:
+          type: string
+          description: 报警项标识（如 press / flow）
+        upperLimit:
+          type: number
+          description: 上限（decimal(10
+          0)）: null
+        lowerLimit:
+          type: number
+          description: 下限
+    ResultEnvelope:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+            - success
+            - fail
+        message:
+          type: string
+          description: 仅 fail 时出现
+    DeptNode:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parentId:
+          type: string
+        orderNo:
+          type: integer
+        disabled:
+          type: boolean
+    UserDTO:
+      type: object
+      description: NB-SYS-02 人员（账号）
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        realName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+          description: 座机 sys_user.PHONE
+        mobile:
+          type: string
+          nullable: true
+          description: 手机 sys_user.MOBILE
+        email:
+          type: string
+          nullable: true
+          description: 邮箱 sys_user.EMAIL
+        sex:
+          type: string
+          nullable: true
+          description: 性别 sys_user.SEX：'0'=男 / '1'=女 / null=未填
+        deptId:
+          type: string
+          nullable: true
+        disabled:
+          type: boolean
+    RoleNode:
+      type: object
+      description: NB-SYS-03 角色与权限树节点
+      properties:
+        roleId:
+          type: string
+        roleName:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+    RoleInfo:
+      type: object
+      description: NB-SYS-09 角色主数据（真表 sys_role，只读）。与 role/tree（BPM 组授权模型，主体 sys_group）是不同概念
+      properties:
+        roleId:
+          type: string
+          description: sys_role.ID，组成员「按 R 添加」时作为 memberId
+        roleName:
+          type: string
+        alias:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+          description: "'1'=启用；读路径不过滤，停用项由前端禁用"
+        orderNo:
+          type: integer
+          nullable: true
+          description: sys_role.SEQ
+    UserProfile:
+      type: object
+      description: NB-SYS-04 个人资料
+      properties:
+        userId:
+          type: string
+        realName:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+    DeptDTO:
+      type: object
+      description: NB-SYS-05 部门读写模型（对应 sys_dept）
+      properties:
+        id:
+          type: string
+          description: 空=新增
+        code:
+          type: string
+          nullable: true
+          description: DEPTCODE；非空时全局唯一
+        name:
+          type: string
+          description: DEPTNAME，必填
+        parentId:
+          type: string
+          nullable: true
+          description: 上级部门；'0' 或空=根（库内为 -1）
+        orderNo:
+          type: integer
+          nullable: true
+          description: SEQ；空=同级最大值+1
+        description:
+          type: string
+          nullable: true
+        deptType:
+          type: string
+          nullable: true
+          description: DEPTTYPE
+        districtId:
+          type: string
+          nullable: true
+          description: DISTRICTID
+        abbreviation:
+          type: string
+          nullable: true
+          description: ABBREVIATION，部门简称
+        deptLevel:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: DEPTLEVEL，后端按上级推导、前端不传（只读）
+        disabled:
+          type: boolean
+    PostNode:
+      type: object
+      description: NB-SYS-06 岗位（sys_post）
+      properties:
+        postId:
+          type: string
+        postName:
+          type: string
+        deptId:
+          type: string
+          nullable: true
+          description: 岗位所属部门
+        parentPostId:
+          type: string
+          nullable: true
+          description: PPOSTID
+        orderNo:
+          type: integer
+        disabled:
+          type: boolean
+    GroupNode:
+      type: object
+      description: NB-SYS-07 用户组（BPM 组授权的授权主体，不是 sys_role）
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+        groupType:
+          type: string
+          nullable: true
+          description: 0/1=功能组；celouzu/qiangxiuban/jichaban/zhamenban/jishuban=业务班组
+        alias:
+          type: string
+          nullable: true
+          description: sys_group.ALIAS，老「权限组」页的「别名」
+        orderNo:
+          type: integer
+          nullable: true
+          description: sys_group.SEQ，排序
+        disabled:
+          type: boolean
+        memberCount:
+          type: integer
+          description: 组成员数
+        menuCount:
+          type: integer
+          description: 该组已授权菜单数（sys_privs_menu）
+    GroupMember:
+      type: object
+      description: NB-SYS-07 组成员（成员可以是人/角色/组/部门）
+      properties:
+        memberId:
+          type: string
+        memberName:
+          type: string
+          description: 已解析名称
+        memberType:
+          type: string
+          description: U=用户 R=角色 G=组 D=部门
+        postName:
+          type: string
+          nullable: true
+          description: 仅 U 类型有
+        deptName:
+          type: string
+          nullable: true
+          description: 仅 U 类型有
+    MenuNode:
+      type: object
+      description: NB-SYS-08 菜单（sys_menu：MENUNAME/PID/TYPE/URL/ICON/SEQ/STATE/DESCRIPTION）
+      properties:
+        menuId:
+          type: string
+        menuName:
+          type: string
+        parentId:
+          type: string
+          description: 根节点归一为 '0'（库内为 -1/空）
+        type:
+          type: string
+          nullable: true
+          description: 菜单类型：'1'=菜单 / '0'=按钮/权限点（库内混用）
+        url:
+          type: string
+          nullable: true
+        icon:
+          type: string
+          nullable: true
+        orderNo:
+          type: integer
+        description:
+          type: string
+          nullable: true
+          description: sys_menu.DESCRIPTION，老「菜单管理」详情里的「备注」
+        disabled:
+          type: boolean
+          description: true=停用（STATE='0'）
+    GroupDTO:
+      type: object
+      description: NB-SYS-07 用户组读写模型（sys_group）
+      properties:
+        groupId:
+          type: string
+          description: 空=新增
+        groupName:
+          type: string
+          description: 必填
+        groupType:
+          type: string
+          nullable: true
+          description: 0/1=功能组；业务班组=celouzu/qiangxiuban/jichaban/zhamenban/jishuban
+        alias:
+          type: string
+          nullable: true
+          description: sys_group.ALIAS，老「权限组」页的「别名」
+        description:
+          type: string
+          nullable: true
+        orderNo:
+          type: integer
+          nullable: true
+        disabled:
+          type: boolean
+        memberCount:
+          type: integer
+          description: 仅回显
+        menuCount:
+          type: integer
+          description: 仅回显
+    MemberRef:
+      type: object
+      description: NB-SYS-07 组成员引用
+      required:
+        - groupId
+        - memberId
+        - memberType
+      properties:
+        groupId:
+          type: string
+        memberId:
+          type: string
+        memberType:
+          type: string
+          description: U=人 R=角色 G=组 D=部门
+    MenuGrant:
+      type: object
+      description: NB-SYS-08 菜单授权写模型（覆盖式：先删该组 G 类授权再批量插入）
+      required:
+        - groupId
+        - menuIds
+      properties:
+        groupId:
+          type: string
+        menuIds:
+          type: array
+          items:
+            type: string
+          description: 该组授权的菜单 ID 列表；空数组=清空授权（不报错）
+paths:
+  /vdms/meta/forms:
+    get:
+      operationId: system.meta.forms
+      tags:
+        - nb-sys-config
+      summary: 表单 Schema-全部表单 id 清单
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/MetaFormController.java
+      x-l3-legacy-call-site: needs-evidence
+      responses:
+        "200":
+          description: formId 数组
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              examples:
+                sample:
+                  value:
+                    - work_repair
+                    - work_leak_fill
+  /vdms/meta/forms/{formId}:
+    get:
+      operationId: system.meta.form.get
+      tags:
+        - nb-sys-config
+      summary: 表单 Schema-按 formId 取一份表单定义
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 下发结构只包含**已配置**的属性：没配的键不出现（前端按默认值处理）， 不写 null——否则前端区分不了"没配"与"配成空"。 formId 取不到返回 **404 而不是空对象**：formId 来自前端或流程绑定， 传错是常见输入问题，明确 404 比渲染成空白表单好排查
+      x-l3-evidence: system-service/src/main/java/community/system/web/MetaFormController.java
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: formId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 表单定义（键顺序稳定：formId / title / fields）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  formId:
+                    type: string
+                  title:
+                    type: string
+                  fields:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        type:
+                          type: string
+                          enum:
+                            - text
+                            - number
+                            - select
+                            - multiselect
+                            - datetime
+                            - date
+                            - switch
+                            - photo
+                            - video
+                            - location
+                        label:
+                          type: string
+                        required:
+                          type: boolean
+                        options:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              value:
+                                type: string
+                              label:
+                                type: string
+              examples:
+                sample:
+                  value:
+                    formId: work_repair
+                    title: 抢修处理
+                    fields:
+                      - key: remark
+                        type: text
+                        label: 处理说明
+                        required: true
+                        multiline: true
+                        maxLength: 500
+                      - key: pipeMaterial
+                        type: select
+                        label: 管材
+                        options:
+                          - value: CI
+                            label: 铸铁
+                          - value: PE
+                            label: PE
+        "404":
+          description: 该 formId 不存在（不返回空对象）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 表单不存在
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                notFound:
+                  value:
+                    code: 1
+                    msg: 表单不存在
+                    data: null
+  /vdms/alarmSetting/getAlarmSettingById:
+    get:
+      operationId: system.alarmSetting.get
+      tags:
+        - alarm-setting
+      summary: 按主键取一条报警设置（裸对象）
+      x-l3-legacy-call-site: needs-evidence
+      description: JSON 库默认不输出 null 字段，所以实际就是 `{}`。前端按「空对象 = 没这条」判断
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/system/AlarmSettingController.java:58
+      parameters:
+        - name: alarmSettingId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: 主键；不传或查不到都回 {}
+      responses:
+        "200":
+          description: 裸对象（可能是 {}）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlarmSetting"
+              examples:
+                found:
+                  value:
+                    settingId: 1
+                    alarmCode: ALM001
+                    alarmName: 压力上限
+                    alarmItem: press
+                    upperLimit: 100
+                    lowerLimit: 10
+                notFound:
+                  value: {}
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmSetting/saveOrUpdateAlarmSetting:
+    post:
+      operationId: system.alarmSetting.saveOrUpdate
+      tags:
+        - alarm-setting
+      summary: 新增或更新报警设置
+      x-l3-legacy-call-site: needs-evidence
+      description: "`settingId` 为空走 insert（5 列，主键自增），否则走 selective update（只改非 null 的列）"
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/system/AlarmSettingController.java:87
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/AlarmSetting"
+      responses:
+        "200":
+          description: 业务结果（HTTP 恒 200）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                fail:
+                  value:
+                    result: fail
+                    message: 操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmSetting/daleteAlarmSetting:
+    post:
+      operationId: system.alarmSetting.delete
+      tags:
+        - alarm-setting
+      summary: 批量删除报警设置
+      x-l3-legacy-call-site: needs-evidence
+      description: '`settingIdString` 是逗号分隔的主键串。为空时回 `{result:"fail",message:"没有选择记录！"}`。 `settingIdString.split(",")`，参数为 null 时直接 NPE（前端因为响应已写出看不到'
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/system/AlarmSettingController.java:113
+      x-l3-note: 新实现校验后直接返回。前端可见行为不变（仍只看到 fail + 「没有选择记录！」）
+      parameters:
+        - name: settingIdString
+          in: query
+          required: true
+          schema:
+            type: string
+          description: 逗号分隔的主键串，如 1,2,3
+      responses:
+        "200":
+          description: 业务结果（HTTP 恒 200）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                empty:
+                  value:
+                    result: fail
+                    message: 没有选择记录！
+                fail:
+                  value:
+                    result: fail
+                    message: 删除失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmSetting/selectAlarmSettingList:
+    get:
+      operationId: system.alarmSetting.list
+      tags:
+        - alarm-setting
+      summary: 报警设置列表（后端 已交付，裸数组）
+      description: |-
+        `AlarmSettingController.getAlarmList`（:36-43）调 `selectListByScope`
+        ，把 `alarmSettingList` 塞进 ModelAndView。切割后 SPA 没有 JSON 列表接口，
+        前端按同一条 SQL 的语义提出本接口。 返回**裸数组**（与 getById 同为裸 JSON，不套 `{result}`）；查无回 `[]`
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/system/AlarmSettingController.java:36
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 裸数组；查无回 []
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlarmSetting"
+              examples:
+                有数据:
+                  value:
+                    - settingId: 1
+                      alarmCode: ALM001
+                      alarmName: 压力上限
+                      alarmItem: press
+                      upperLimit: 100
+                      lowerLimit: 10
+                    - settingId: 2
+                      alarmCode: ALM002
+                      alarmName: 流量下限
+                      alarmItem: flow
+                      upperLimit: 500
+                      lowerLimit: 20
+                查无:
+                  value: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dept/tree:
+    get:
+      operationId: system.dept.tree
+      tags:
+        - nb-sys-dept
+      summary: NB-SYS-01 部门（组织树）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/webapp/WEB-INF/views/system/systemNav.jsp:66
+      x-l3-legacy-call-site: needs-evidence
+      responses:
+        "200":
+          description: 组织树数组（查无=[]）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeptNode"
+              examples:
+                sample:
+                  value:
+                    - id: d1
+                      name: 供水一所
+                      parentId: "0"
+                      orderNo: 1
+                      disabled: false
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/list:
+    get:
+      operationId: system.user.list
+      tags:
+        - nb-sys-user
+      summary: NB-SYS-02 人员（账号）列表
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:77
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: realName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sex
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - "0"
+              - "1"
+      responses:
+        "200":
+          description: 人员分页列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  list:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserDTO"
+              examples:
+                sample:
+                  value:
+                    total: 0
+                    list: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/save:
+    post:
+      operationId: system.user.save
+      tags:
+        - nb-sys-user
+      summary: NB-SYS-02 新增/编辑人员
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:39
+      x-l3-legacy-call-site: needs-evidence
+      description: 新增或更新人员。**口令只走环境变量/一次性链接，不进请求体、不进响应、不进日志**
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserDTO"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/disable:
+    post:
+      operationId: system.user.disable
+      tags:
+        - nb-sys-user
+      summary: NB-SYS-02 停用人员
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:39-137
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/resetPwd:
+    post:
+      operationId: system.user.resetPwd
+      tags:
+        - nb-sys-user
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/NbsController.java（/system/user/resetPwd）
+      x-l3-legacy-call-site: needs-evidence
+      description: 重置口令**不返回明文/密文**。newPassword 必填；成功 {result:"success"}，用户不存在或口令不合规 {result:"fail",message}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - userId
+                - newPassword
+              properties:
+                userId:
+                  type: string
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 64
+      responses:
+        "200":
+          description: 成功（不含口令）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/unlock:
+    post:
+      operationId: system.user.unlock
+      tags:
+        - nb-sys-user
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/NbsController.java（/system/user/unlock）
+      x-l3-legacy-call-site: needs-evidence
+      description: 按登录名清计数与锁定。cleared=true 表示确实清掉了行；false 表示本来就未锁定
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - username
+              properties:
+                username:
+                  type: string
+      responses:
+        "200":
+          description: 解锁结果（幂等）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    example: success
+                  cleared:
+                    type: boolean
+                    example: true
+              examples:
+                有锁定:
+                  value:
+                    result: success
+                    cleared: true
+                本来就未锁定:
+                  value:
+                    result: success
+                    cleared: false
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/log/login:
+    get:
+      operationId: system.log.login
+      tags:
+        - nb-sys-log
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/LogController.java
+      x-l3-legacy-call-site: needs-evidence
+      description: 裸 {total, list} 分页对象，不套包络。username 模糊匹配；success=1 成功 / 0 失败；from、to 为 yyyy-MM-dd（含当天）
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: username
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: success
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum:
+              - 0
+              - 1
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-11-01"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-11-19"
+      responses:
+        "200":
+          description: 登录日志分页
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 1
+                  list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        username:
+                          type: string
+                          nullable: true
+                        userId:
+                          type: string
+                          nullable: true
+                        loginTime:
+                          type: string
+                          nullable: true
+                          example: "2026-11-19 23:30:01"
+                        ip:
+                          type: string
+                          nullable: true
+                        userAgent:
+                          type: string
+                          nullable: true
+                        success:
+                          type: integer
+                          example: 0
+                        reason:
+                          type: string
+                          nullable: true
+              examples:
+                一条失败记录:
+                  value:
+                    total: 1
+                    list:
+                      - id: 8f0c1e2a-4d7b-4c2e-9a11-2b3c4d5e6f70
+                        username: admin
+                        userId: null
+                        loginTime: "2026-11-19 23:30:01"
+                        ip: 127.0.0.1
+                        userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+                        success: 0
+                        reason: 口令错误
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/log/operation:
+    get:
+      operationId: system.log.operation
+      tags:
+        - nb-sys-log
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: sys_operation_log 由 OperationLogInterceptor 写：只记 /system/** 的 POST 写请求 （GET 查询不记，否则查一次列表写一条日志）；**不记请求体**，TARGET 里把含 pwd/password/secret/token 的参数整个剔除——重置口令这类接口不能把明文写进审计表。 模块名按路径段映射成中文（人员/部门/菜单/权限组/字典/参数/在线用户…）
+      x-l3-evidence: system-service/src/main/java/community/system/web/OperationLogInterceptor.java
+      x-l3-legacy-call-site: needs-evidence
+      description: 裸 {total, list} 分页对象。module 精确匹配（中文模块名）；action 精确匹配（save/delete/kick…）
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: username
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: module
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 人员
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            example: save
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-11-01"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-11-19"
+      responses:
+        "200":
+          description: 操作日志分页
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 1
+                  list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        userId:
+                          type: string
+                          nullable: true
+                        username:
+                          type: string
+                          nullable: true
+                        operTime:
+                          type: string
+                          nullable: true
+                          example: "2026-11-19 23:35:10"
+                        module:
+                          type: string
+                          nullable: true
+                          example: 人员
+                        action:
+                          type: string
+                          nullable: true
+                          example: resetPwd
+                        target:
+                          type: string
+                          nullable: true
+                          example: userId=abc
+                        method:
+                          type: string
+                          nullable: true
+                          example: POST
+                        uri:
+                          type: string
+                          nullable: true
+                          example: /vdms/system/user/resetPwd
+                        ip:
+                          type: string
+                          nullable: true
+                        result:
+                          type: string
+                          nullable: true
+                          example: success
+                        statusCode:
+                          type: integer
+                          nullable: true
+                          example: 200
+                        costMs:
+                          type: integer
+                          nullable: true
+                          example: 18
+              examples:
+                一次重置口令:
+                  value:
+                    total: 1
+                    list:
+                      - id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+                        userId: e7d82881-8472-4a8d-b1ca-3a18762d19b7
+                        username: admin
+                        operTime: "2026-11-19 23:35:10"
+                        module: 人员
+                        action: resetPwd
+                        target: userId=e7d82881-8472-4a8d-b1ca-3a18762d19b7
+                        method: POST
+                        uri: /vdms/system/user/resetPwd
+                        ip: 127.0.0.1
+                        result: success
+                        statusCode: 200
+                        costMs: 18
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/online/list:
+    get:
+      operationId: system.online.list
+      tags:
+        - nb-sys-online
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 会话由 auth-portal 登录时写 sys_online_session（一条令牌一条会话，同一账号多处登录 并列）。只返回 STATUS='1' 且 token 未过期的行；被踢/登出的会话保留做追溯，不物理删除
+      x-l3-evidence: system-service/src/main/java/community/system/web/OnlineController.java
+      x-l3-legacy-call-site: needs-evidence
+      description: 裸 {total, list}。username 模糊匹配
+      parameters:
+        - name: username
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 在线会话
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 1
+                  list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        userId:
+                          type: string
+                          nullable: true
+                        username:
+                          type: string
+                          nullable: true
+                        loginTime:
+                          type: string
+                          nullable: true
+                          example: "2026-11-19 23:20:00"
+                        lastSeen:
+                          type: string
+                          nullable: true
+                          example: "2026-11-19 23:40:12"
+                        ip:
+                          type: string
+                          nullable: true
+                        userAgent:
+                          type: string
+                          nullable: true
+              examples:
+                一个在线会话:
+                  value:
+                    total: 1
+                    list:
+                      - id: 9a8b7c6d-5e4f-3a2b-1c0d-9e8f7a6b5c4d
+                        userId: e7d82881-8472-4a8d-b1ca-3a18762d19b7
+                        username: admin
+                        loginTime: "2026-11-19 23:20:00"
+                        lastSeen: "2026-11-19 23:40:12"
+                        ip: 127.0.0.1
+                        userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/online/kick:
+    post:
+      operationId: system.online.kick
+      tags:
+        - nb-sys-online
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/OnlineController.java
+      x-l3-legacy-call-site: needs-evidence
+      description: sessionId 取 /system/online/list 的 id。成功 {result:"success"}；会话不存在 {result:"fail",message}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - sessionId
+              properties:
+                sessionId:
+                  type: string
+      responses:
+        "200":
+          description: 踢人结果（幂等）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                成功:
+                  value:
+                    result: success
+                会话不存在:
+                  value:
+                    result: fail
+                    message: 会话不存在！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/role/list:
+    get:
+      operationId: system.role.list
+      tags:
+        - nb-sys-role
+      summary: NB-SYS-09 角色主数据只读列表（真表 sys_role）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: bpm/identity/group/member/selectMember/js/roleindex.js:1（RoleManage_getRoleJsonCheckedList.do 是 zTree 勾选树、处理器不在本 war，同 §47.3）
+      x-l3-legacy-call-site: needs-evidence
+      description: 返回角色主数据数组（裸数组，不套包络）。STATE 不过滤，停用项由前端禁用；按 SEQ, ROLENAME 排序
+      responses:
+        "200":
+          description: 角色数组
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleInfo"
+              examples:
+                success:
+                  value:
+                    - roleId: f4d2e2b0-0000-4000-8000-000000000001
+                      roleName: 项目经理示例
+                      alias: null
+                      description: null
+                      state: "1"
+                      orderNo: 1
+                    - roleId: 1ad978ae-0000-4000-8000-000000000002
+                      roleName: 开发组长示例
+                      alias: null
+                      description: null
+                      state: "1"
+                      orderNo: 3
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/role/tree:
+    get:
+      operationId: system.role.tree
+      tags:
+        - nb-sys-role
+      summary: NB-SYS-03 角色与权限树
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/webapp/WEB-INF/views/system/menuRoleTree.jsp:70
+      x-l3-legacy-call-site: needs-evidence
+      responses:
+        "200":
+          description: 角色树数组
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleNode"
+              examples:
+                sample:
+                  value: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/profile/get:
+    get:
+      operationId: system.profile.get
+      tags:
+        - nb-sys-profile
+      summary: NB-SYS-04 个人资料
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:95
+      x-l3-legacy-call-site: needs-evidence
+      description: 取当前登录人资料（姓名/手机/头像URL）。头像走已交付的 file-attachment 唯一写链
+      responses:
+        "200":
+          description: 个人资料对象
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+              examples:
+                sample:
+                  value:
+                    userId: u1
+                    realName: 张三
+                    phone: "13800000000"
+                    avatarUrl: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/profile/update:
+    post:
+      operationId: system.profile.update
+      tags:
+        - nb-sys-profile
+      summary: NB-SYS-04 更新个人资料
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:55
+      x-l3-legacy-call-site: needs-evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfile"
+      responses:
+        "200":
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/profile/changePwd:
+    post:
+      operationId: system.profile.changePwd
+      tags:
+        - nb-sys-profile
+      summary: NB-SYS-05 自助改口令
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/UserController.java:135-163
+      x-l3-legacy-call-site: needs-evidence
+      description: 后端 交付并验收 11/11（真实库端到端，经网关 8180）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - userpwdOld
+                - userpwdNew
+                - userpwdReal
+              properties:
+                userpwdOld:
+                  type: string
+                  description: 旧口令
+                userpwdNew:
+                  type: string
+                  description: 新口令
+                userpwdReal:
+                  type: string
+                  description: 确认口令（须与 userpwdNew 一致）
+            examples:
+              ok:
+                value:
+                  userpwdOld: "******"
+                  userpwdNew: "******"
+                  userpwdReal: "******"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: 密码修改成功!
+                  data:
+                    nullable: true
+                    example: null
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: 密码修改成功!
+                    data: null
+                旧密码不正确:
+                  value:
+                    code: 1
+                    msg: 旧密码不正确!
+                    data: null
+                两次不一致:
+                  value:
+                    code: 1
+                    msg: 新密码 和确认密码不一致!
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dept/get:
+    get:
+      operationId: system.dept.get
+      tags:
+        - nb-sys-dept
+      summary: NB-SYS-05 部门详情（编辑回显）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/dept/index.jsp:119（DeptManage_toDeptDetail.do?id= 详情页；:146 编辑回显）+ src/main/webapp/WEB-INF/views/system/system-department-xg.jsp:55-100（部门编辑表单样张）+ docs/后端-NB-SYS组织维护能力交付-2026-11-01.md §1（verify-nbsys.mjs 51/51 真库对账）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 按 id 取单个部门。**查无返回 null**（不是 404），前端判空即可
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 部门详情；查无=null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeptDTO"
+              examples:
+                deptDetail:
+                  value:
+                    id: dept-1001
+                    code: BM1001
+                    name: 示例部门
+                    parentId: "0"
+                    orderNo: 1
+                    description: 示例
+                    deptType: "1"
+                    districtId: dist-1
+                    disabled: false
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dept/save:
+    post:
+      operationId: system.dept.save
+      tags:
+        - nb-sys-dept
+      summary: NB-SYS-05 新增/编辑部门
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/dept/index.jsp:132-146（add.jsp / DeptManage_toDeptUpdate.do 编辑入口）+ src/main/webapp/WEB-INF/views/system/system-department-xg.jsp:55-100（表单字段与 DeptDTO 对齐）+ docs/后端-NB-SYS组织维护能力交付-2026-11-01.md §2:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: id 为空=新增（服务端生成 UUID），否则按 id 更新。校验链： ① 名称必填；② DEPTCODE 非空时全局唯一；③ 上级不能是自己；④ 上级不能是自己的子孙（环检测）。 DEPTLEVEL 由上级推导（根=1），变更上级时递归修正子树层级。成功回传 {result, dept}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeptDTO"
+      responses:
+        "200":
+          description: "{result:'success', dept:{...}} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                saveOk:
+                  value:
+                    result: success
+                    dept:
+                      id: dept-1001
+                      code: BM1001
+                      name: 示例部门
+                      parentId: "0"
+                      orderNo: 1
+                      description: 示例
+                      deptType: "1"
+                      districtId: dist-1
+                      disabled: false
+                校验失败:
+                  value:
+                    result: fail
+                    message: 上级部门不能是自己的下级（会形成环）！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dept/disable:
+    post:
+      operationId: system.dept.disable
+      tags:
+        - nb-sys-dept
+      summary: NB-SYS-05 停用部门
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/dept/index.jsp:160-181（DeptManage_deleteDeptCheck.do / deleteDept.do 老删除链）+ docs/后端-NB-SYS组织维护能力交付-2026-11-01.md §2.1/§2.5 + §3 验收（先停子再停父）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 只停用当前节点，**不级联**；存在启用的下级部门时拒绝并提示先停用下级。 不做物理删除（部门被岗位/用户引用时物理删除会产生孤儿）
+      parameters:
+        - name: deptId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{result:'success'} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                disableOk:
+                  value:
+                    result: success
+                disableRejected:
+                  value:
+                    result: fail
+                    message: 该部门下有启用的下级部门，请先停用下级！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/post/list:
+    get:
+      operationId: system.post.list
+      tags:
+        - nb-sys-post
+      summary: NB-SYS-06 岗位列表
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/selectMember/js/postindex.js:1（PostManage_getPostJsonCheckedList.do 按 deptId 取岗位）+ src/main/webapp/WEB-INF/views/system/system-people-xg.jsp:86（部门下拉样张）+ docs/后端-NB-SYS组织维护能力交付-2026-11-01.md §5.2:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 用户编辑页「选岗位」用。deptId 为空返回全部，排序 SEQ,ID
+      parameters:
+        - name: deptId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 岗位数组（查无=[]）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PostNode"
+              examples:
+                postList:
+                  value:
+                    - postId: post-1001
+                      postName: 示例岗位
+                      deptId: dept-1001
+                      parentPostId: null
+                      orderNo: 1
+                      disabled: false
+                empty:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/list:
+    get:
+      operationId: system.group.list
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 用户组列表
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/privsgroup/list.jsp:32（PrivsGroupManage_getGroupList.do）+ src/main/resources/mybatis2/SysMenuMapper.xml:14-17（菜单按组授权 TYPE='G' + sys_group_member MEMBERTYPE='U' 取人）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: '**BPM 的权限主体是用户组，不是角色**（LoginAction 取 privsType="G" 查菜单）。 返回全部组（含停用，disabled 标记），附成员数与菜单授权数'
+      parameters:
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 按组名模糊匹配
+        - name: groupType
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 组数组（查无=[]）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupNode"
+              examples:
+                groupList:
+                  value:
+                    - groupId: group-1001
+                      groupName: 示例功能组
+                      groupType: "0"
+                      disabled: false
+                      memberCount: 5
+                      menuCount: 12
+                empty:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/members:
+    get:
+      operationId: system.group.members
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 组成员
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/js/groupuserlist.js:1（ProcessGroupManage_getGroupUserListDbPageByGroupId.do 按 GROUPID 分页取成员）+ src/main/resources/mybatis2/SysMenuMapper.xml:16（组成员 MEMBERTYPE='U' 关联用户）+ docs/后端-NB-SYS组织维护能力交付-2026-11-01.md §1/§3:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 组成员可以是 人(U)/角色(R)/组(G)/部门(D)（sys_group_member.MEMBERTYPE），返回已解析名称。 U 类型额外带岗位名与部门名
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成员数组（查无=[]）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMember"
+              examples:
+                groupMembers:
+                  value:
+                    - memberId: user-1001
+                      memberName: 示例用户
+                      memberType: U
+                      postName: 示例岗位
+                      deptName: 示例部门
+                empty:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/menu/tree:
+    get:
+      operationId: system.menu.tree
+      tags:
+        - nb-sys-menu
+      summary: NB-SYS-08 全量菜单树
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/menu/js/index.js:1（MenuManage_getMenuJsonList 取全量菜单树）+ src/main/webapp/bpm/identity/menu/js/menuTreeDialog.js:1（授权勾选复用同一接口）+ src/main/resources/mybatis2/SysMenuMapper.xml:14-17（组授权菜单谓词）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 返回全量菜单树数组（含停用）；查无=[]
+      responses:
+        "200":
+          description: 菜单树数组
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuNode"
+              examples:
+                sample:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/menu/my:
+    get:
+      operationId: system.menu.my
+      tags:
+        - nb-sys-menu
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/resources/mybatis2/SysMenuMapper.xml:5-19（selectUserMenuTree：sys_privs_menu.TYPE='G' ⋈ sys_group_member MEMBERTYPE='U' 按 userId 取菜单）+ src/main/webapp/bpm/identity/menu/index.jsp:33（菜单树页面引用 menu/js/index.js）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: userId 取 JWT sub，前端不传。解析链：Administrator 返回全量启用菜单；其余按「组→菜单」授权并集。 组的解析含 直接成员(U)/角色成员(R,经 sys_role_member)/部门成员(D,经岗位链)/嵌套组(G) 四层， 向上展开最多 16 层。无组用户返回 []（IN 已处理，不报错）
+      description: 返回当前用户可见的**启用**菜单数组；查无或无权=[]
+      responses:
+        "200":
+          description: 菜单数组（仅启用菜单）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MenuNode"
+              examples:
+                sample:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/menus:
+    get:
+      operationId: system.group.menus
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-08 某组已授权的菜单 ID 列表
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/privs/js/setprivs.js:1（MenuManage_getCheckedMenuTree 按授权对象取已勾选菜单）+ src/main/webapp/bpm/identity/privs/setprivs.jsp:33（页面明示「目前仅实现对组分配权限」）+ src/main/resources/mybatis2/SysMenuMapper.xml:15（TYPE='G' 组授权关系）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 读 sys_privs_menu（TYPE='G'）中该组的 MENUID 集合，供授权勾选页回显
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 菜单 ID 数组（查无=[]）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+              examples:
+                sample:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/menus/save:
+    post:
+      operationId: system.group.menus.save
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-08 保存组的菜单授权（覆盖式）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/privs/js/setprivs.js:1（PrivsManage_addPrivs 提交勾选菜单）+ src/main/webapp/bpm/identity/privs/setprivs.jsp:33（授权对象仅组）+ src/main/resources/mybatis2/SysMenuMapper.xml:15（TYPE='G'）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 覆盖式：先删该组的 G 类授权再批量插入。空数组=清空授权（不报错）。 写前逐个校验菜单存在，任意菜单不存在则整体回滚并 fail。STATE 列不写（库内该列全 NULL，读取不按 STATE 过滤）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuGrant"
+      responses:
+        "200":
+          description: "{result:'success', count:N} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                    count: 2
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/get:
+    get:
+      operationId: system.group.get
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 用户组详情（编辑回显）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/privsgroup/list.jsp:198（PrivsGroupManage_toGroupDetail.do?id= 详情页）+ src/main/webapp/bpm/identity/group/privsgroup/list.jsp:186（toGroupUpdate 编辑回显）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 按 groupId 取单个组。**查无返回 null**（前端判空）
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 组详情；查无=null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GroupDTO"
+              examples:
+                groupDetail:
+                  value:
+                    groupId: group-1001
+                    groupName: 示例功能组
+                    groupType: "0"
+                    orderNo: 1
+                    disabled: false
+                    memberCount: 5
+                    menuCount: 12
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/save:
+    post:
+      operationId: system.group.save
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 新增/编辑用户组
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/privsgroup/list.jsp:186（PrivsGroupManage_toGroupUpdate.do?id= 编辑入口）+ src/main/webapp/bpm/identity/group/privsgroup/list.jsp:32（getGroupList.do 组字段）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: groupId 为空=新增（生成 UUID），否则按 groupId 更新。groupName 必填
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GroupDTO"
+      responses:
+        "200":
+          description: "{result:'success', group:{...}} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/member/add:
+    post:
+      operationId: system.group.member.add
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 加组成员
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/selectMember/js/grouplist.js:1（ProcessGroupManage_getGroupOfGroupMemberList 选组加成员）+ src/main/webapp/bpm/identity/group/member/selectMember/js/roleindex.js:1 / deptindex.js:1 / postindex.js:1（按 R/D/U 类型选成员）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 成员类型 U=人/R=角色/G=组/D=部门（sys_group_member.MEMBERTYPE）。 校验：组须存在、成员须存在于对应表、不可重复、不可把组加入自身、不可成环（组嵌套向上展开检测）。 返回更新后的成员列表
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberRef"
+      responses:
+        "200":
+          description: "{result:'success', members:[...]} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/member/remove:
+    post:
+      operationId: system.group.member.remove
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 移除组成员
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/js/groupuserlist.js:1（ProcessGroupManage_getGroupUserListDbPageByGroupId 成员列表，行内移除成员）+ src/main/webapp/bpm/identity/group/privsgroup/list.jsp:202（toGroupMemberList.do 成员页入口）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 按 groupId+memberId+memberType 精确移除一条成员关系，返回更新后成员列表
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberRef"
+      responses:
+        "200":
+          description: "{result:'success', members:[...]} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/users:
+    get:
+      operationId: system.group.users
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-10 组内用户（G1，只读）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/js/groupuserlist.js:1（getGroupUserListDbPageByGroupId.do 列+筛选+分页全部逻辑）+ src/main/webapp/bpm/identity/group/privsgroup/list.jsp:260-262（用户列表按钮入口）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 裸 {total, list} 分页对象（与 system.user.list 同款），只读
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: userName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: realName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sex
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: "{total, list:[GroupUser]}；查无 list=[]"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  list:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        userId:
+                          type: string
+                        username:
+                          type: string
+                        realName:
+                          type: string
+                        email:
+                          type: string
+                          nullable: true
+                        mobile:
+                          type: string
+                          nullable: true
+                        phone:
+                          type: string
+                          nullable: true
+                        sex:
+                          type: string
+                          nullable: true
+                        disabled:
+                          type: boolean
+              examples:
+                sample:
+                  value:
+                    total: 1
+                    list:
+                      - userId: user-1001
+                        username: admin
+                        realName: 管理员
+                        email: admin@example.invalid
+                        mobile: "13800000000"
+                        phone: null
+                        sex: "0"
+                        disabled: false
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/member/batchAdd:
+    post:
+      operationId: system.group.member.batchAdd
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-10 批量加组成员（G3）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/selectMember/js/grouplist.js:1（getCheckedNodes(true) 多节点数组回传）+ workflow20160822.jar GroupMemberAction.addGroupMember（javap：memberIds 为 String[] 数组）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 批量加组成员，body 为 {groupId, memberType, memberIds[]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - groupId
+                - memberType
+                - memberIds
+              properties:
+                groupId:
+                  type: string
+                memberType:
+                  type: string
+                  enum:
+                    - U
+                    - R
+                    - G
+                    - D
+                memberIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: "{result:'success', batch:{added, skipped, members:[GroupMember]}} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/post/save:
+    post:
+      operationId: system.post.save
+      tags:
+        - nb-sys-post
+      summary: NB-SYS-06 新增/编辑岗位
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/selectMember/js/postindex.js:1（PostManage_getPostJsonCheckedList 岗位列表/详情）+ src/main/webapp/bpm/identity/user/update.js:1（PostManage_updateUserPost 岗位挂人）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: postId 为空=新增。岗位必须归属部门（sys_post.DEPTID），部门不存在则 fail。 上级岗位 PPOSTID 存在时推导 POSTLEVEL=上级+1。成功回传 {result, post}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostNode"
+      responses:
+        "200":
+          description: "{result:'success', post:{...}} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/post/disable:
+    post:
+      operationId: system.post.disable
+      tags:
+        - nb-sys-post
+      summary: NB-SYS-06 停用岗位
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/bpm/identity/group/member/selectMember/js/postindex.js:1（PostManage_getPostJsonCheckedList）+ src/main/webapp/bpm/identity/user/update.js:1（PostManage_isHavePrimary/deleteUserPost 岗位停用前置约束）:1
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 只标本节点；岗位下还有人员时拒绝（fail）。不做物理删除
+      parameters:
+        - name: postId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{result:'success'} 或 {result:'fail', message:'...'}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/enable:
+    post:
+      operationId: system.user.enable
+      tags:
+        - nb-sys-user
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:276
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 / 记录不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                notFound:
+                  value:
+                    result: fail
+                    message: 记录不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/user/delete:
+    post:
+      operationId: system.user.delete
+      tags:
+        - nb-sys-user
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:282
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 / 记录不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                notFound:
+                  value:
+                    result: fail
+                    message: 记录不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dept/delete:
+    post:
+      operationId: system.dept.delete
+      tags:
+        - nb-sys-dept
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:88
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: deptId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 / 校验失败
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                hasChildren:
+                  value:
+                    result: fail
+                    message: 存在下级部门或岗位，不能删除！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/menu/get:
+    get:
+      operationId: system.menu.get
+      tags:
+        - nb-sys-menu
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:172
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: menuId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 菜单详情（裸对象，查无返回 null）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuNode"
+              examples:
+                detail:
+                  value:
+                    menuId: M-1001
+                    menuName: 示例菜单
+                    parentId: "0"
+                    type: "1"
+                    url: /system/menu
+                    icon: ep/setting
+                    orderNo: 1
+                    disabled: false
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/menu/save:
+    post:
+      operationId: system.menu.save
+      tags:
+        - nb-sys-menu
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:178
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MenuNode"
+      responses:
+        "200":
+          description: 成功（含 menu）/ 校验失败
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                nameRequired:
+                  value:
+                    result: fail
+                    message: 菜单名称不能为空！
+                parentNotFound:
+                  value:
+                    result: fail
+                    message: 上级菜单不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/menu/delete:
+    post:
+      operationId: system.menu.delete
+      tags:
+        - nb-sys-menu
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:188
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: menuId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功（含 deleted 节点数）/ 记录不存在
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                  deleted:
+                    type: integer
+                  message:
+                    type: string
+              examples:
+                ok:
+                  value:
+                    result: success
+                    deleted: 2
+                notFound:
+                  value:
+                    result: fail
+                    message: 记录不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/disable:
+    post:
+      operationId: system.group.disable
+      tags:
+        - nb-sys-group
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:132
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 / 记录不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                notFound:
+                  value:
+                    result: fail
+                    message: 记录不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/enable:
+    post:
+      operationId: system.group.enable
+      tags:
+        - nb-sys-group
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:138
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: groupId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功 / 记录不存在
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultEnvelope"
+              examples:
+                ok:
+                  value:
+                    result: success
+                notFound:
+                  value:
+                    result: fail
+                    message: 记录不存在！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/group/delete:
+    post:
+      operationId: system.group.delete
+      tags:
+        - nb-sys-group
+      summary: NB-SYS-07 删除用户组（nb7 净新增，权限组管理页「删除」按钮）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/system/web/NbsController.java:132
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: idArray 在新契约里落成逗号分隔的 groupIdString，与 alarmSetting/daleteAlarmSetting.mvc（老
+      parameters:
+        - name: groupIdString
+          in: query
+          required: true
+          schema:
+            type: string
+          description: 逗号分隔的组 ID 列表（sys_group.ID），单个组就是不带逗号的字符串
+      responses:
+        "200":
+          description: 成功（deleted=实际删掉的组行数）/ 空参或失败
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    nullable: true
+                  deleted:
+                    type: integer
+                    nullable: true
+              examples:
+                ok:
+                  value:
+                    result: success
+                    deleted: 1
+                empty:
+                  value:
+                    result: fail
+                    message: 没有选择记录！
+                denied:
+                  value:
+                    result: fail
+                    message: 当前账号未被授权该模块（SYSTEM），无法执行该操作。如需办理请联系管理员分配组权限。
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/types:
+    get:
+      operationId: system.dict.types
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-可管理字典类型列表（4 类活字典）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:38
+      x-l3-legacy-call-site: needs-evidence
+      description: 只返回 4 类活字典，itemCount 为 systemparam 表实时行数
+      responses:
+        "200":
+          description: 类型列表（顺序固定 TASKSTATUS → EVENTLEVEL → EVENTSOURCE → ROUTING_TYPE）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    paramType:
+                      type: string
+                    typeName:
+                      type: string
+                    itemCount:
+                      type: integer
+              examples:
+                sample:
+                  value:
+                    - paramType: TASKSTATUS
+                      typeName: 任务状态
+                      itemCount: 8
+                    - paramType: EVENTLEVEL
+                      typeName: 事件等级
+                      itemCount: 3
+                    - paramType: EVENTSOURCE
+                      typeName: 事件来源
+                      itemCount: 4
+                    - paramType: ROUTING_TYPE
+                      typeName: 巡检计划类型
+                      itemCount: 2
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/items:
+    get:
+      operationId: system.dict.items
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-某类型字典项
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:44
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 paramType 列字典项，排序为 Param_Code 数值优先、再按字符串
+      parameters:
+        - name: paramType
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 字典项数组（未知/非活字典类型返回 []）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    paramType:
+                      type: string
+                    paramCode:
+                      type: string
+                    value:
+                      type: string
+                    paramDesc:
+                      type: string
+                      nullable: true
+              examples:
+                sample:
+                  value:
+                    - paramType: TASKSTATUS
+                      paramCode: "-4"
+                      value: 未完成
+                      paramDesc: 手机端没有100%完成任务
+                    - paramType: TASKSTATUS
+                      paramCode: "0"
+                      value: 未分配
+                      paramDesc: 生成任务单，还没有分配
+                    - paramType: TASKSTATUS
+                      paramCode: "1"
+                      value: 未执行
+                      paramDesc: 已经派单，但没有接单
+                unknown-type:
+                  value: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/options:
+    get:
+      operationId: system.dict.options
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-code 到 value 映射（下拉用）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:50
+      x-l3-legacy-call-site: needs-evidence
+      description: "返回 {Param_Code: Value}，保持插入顺序（数值码升序）"
+      parameters:
+        - name: paramType
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: code 到 value 映射（未知/非活字典类型返回 {}）
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+              examples:
+                sample:
+                  value:
+                    "0": 未分配
+                    "1": 未执行
+                    "2": 已接单
+                    "-4": 未完成
+                unknown-type:
+                  value: {}
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/save:
+    post:
+      operationId: system.dict.save
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-新增字典项
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:56
+      x-l3-legacy-call-site: needs-evidence
+      description: 新增一条字典项。paramDesc 选填。成功返回 {result:"success"}， 编码已存在或写库失败返回 {result:"fail",message}（HTTP 仍 200，与 system 域一致）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - paramType
+                - paramCode
+                - value
+              properties:
+                paramType:
+                  type: string
+                paramCode:
+                  type: string
+                value:
+                  type: string
+                paramDesc:
+                  type: string
+      responses:
+        "200":
+          description: 结果信封（成功 / 编码已存在 / 写库失败）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                success:
+                  value:
+                    result: success
+                fail-duplicate:
+                  value:
+                    result: fail
+                    message: 字典编码已存在：99
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/update:
+    post:
+      operationId: system.dict.update
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-修改字典项
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:74
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 (paramType, oldCode) 定位并更新为 newCode / value / paramDesc。 影响 0 行或编码冲突返回 {result:"fail",message}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - paramType
+                - oldCode
+                - newCode
+                - value
+              properties:
+                paramType:
+                  type: string
+                oldCode:
+                  type: string
+                newCode:
+                  type: string
+                value:
+                  type: string
+                paramDesc:
+                  type: string
+      responses:
+        "200":
+          description: 结果信封（成功 / 编码冲突 / 未命中）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                success:
+                  value:
+                    result: success
+                fail-duplicate:
+                  value:
+                    result: fail
+                    message: 字典编码已存在：99
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/dict/delete:
+    post:
+      operationId: system.dict.delete
+      tags:
+        - nb-sys-dict
+      summary: 字典接管-删除字典项
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/DictController.java:93
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 (paramType, paramCode) 物理删除；影响 0 行返回 {result:"fail"}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - paramType
+                - paramCode
+              properties:
+                paramType:
+                  type: string
+                paramCode:
+                  type: string
+      responses:
+        "200":
+          description: 结果信封（成功 / 未命中）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                success:
+                  value:
+                    result: success
+                fail-missing:
+                  value:
+                    result: fail
+                    message: 删除失败！
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/config/list:
+    get:
+      operationId: system.config.list
+      tags:
+        - nb-sys-config
+      summary: 系统参数-全部参数列表
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/ConfigController.java:39
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 module、config_key 排序返回全部参数（含 hot/updatedBy/updatedAt）
+      responses:
+        "200":
+          description: 参数列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    configKey:
+                      type: string
+                    configValue:
+                      type: string
+                    configDesc:
+                      type: string
+                      nullable: true
+                    module:
+                      type: string
+                      nullable: true
+                    valueType:
+                      type: string
+                      nullable: true
+                    hot:
+                      type: integer
+                    updatedBy:
+                      type: string
+                      nullable: true
+                    updatedAt:
+                      type: string
+                      nullable: true
+              examples:
+                sample:
+                  value:
+                    - configKey: auth.jwt.ttl-seconds
+                      configValue: "43200"
+                      configDesc: 登录令牌有效期(秒)，默认12h；改后需重启，已签发token不追溯
+                      module: auth
+                      valueType: int
+                      hot: 0
+                      updatedBy: null
+                      updatedAt: null
+                    - configKey: authz.cache.ttl-ms
+                      configValue: "60000"
+                      configDesc: 授权缓存TTL(毫秒)，决定改组权限后的生效延迟
+                      module: auth
+                      valueType: int
+                      hot: 1
+                      updatedBy: null
+                      updatedAt: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/config/get:
+    get:
+      operationId: system.config.get
+      tags:
+        - nb-sys-config
+      summary: 系统参数-读单个参数值
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/ConfigController.java:45
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 configKey 返回单个参数当前生效值（取自缓存）
+      parameters:
+        - name: configKey
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 参数键值（键不存在时 configValue 为 null）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configKey:
+                    type: string
+                  configValue:
+                    type: string
+                    nullable: true
+              examples:
+                sample:
+                  value:
+                    configKey: auth.jwt.ttl-seconds
+                    configValue: "43200"
+                missing:
+                  value:
+                    configKey: no.such.key
+                    configValue: null
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/system/config/save:
+    post:
+      operationId: system.config.save
+      tags:
+        - nb-sys-config
+      summary: 系统参数-保存参数值
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: system-service/src/main/java/community/system/web/ConfigController.java:55
+      x-l3-legacy-call-site: needs-evidence
+      description: 按 configKey 更新 configValue 并即时刷新缓存；键不存在或写库失败返回 {result:"fail",message}。updated_by 一期固定写 "admin"（未接当前登录人）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - configKey
+                - configValue
+              properties:
+                configKey:
+                  type: string
+                configValue:
+                  type: string
+      responses:
+        "200":
+          description: 结果信封（成功 / 键不存在）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    nullable: true
+              examples:
+                success:
+                  value:
+                    result: success
+                fail-missing:
+                  value:
+                    result: fail
+                    message: 参数不存在或保存失败
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销（前端按状态码判，不再嗅探响应体）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null

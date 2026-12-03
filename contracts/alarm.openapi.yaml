@@ -1,0 +1,281 @@
+openapi: 3.0.3
+info:
+  title: L3 alarm API
+  version: 0.0.0-m1
+  description: L3 alarm API
+x-l3-origin: proposed
+servers:
+  - url: /
+tags:
+  - name: alarm-todo
+  - name: alarm-aggregate
+paths:
+  /vdms/auth/alarm/todo/list:
+    get:
+      operationId: alarmTodo.list
+      tags:
+        - alarm-todo
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/authportal/web/AuthController.java:125-137
+      parameters:
+        - name: begin
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: 分页起始（对齐 MobileTaskBiz.getUserTaskInfo 的 begin/end 语义）
+        - name: end
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 50
+          description: 分页结束
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - taskId: e18488f5-aabc-4fc5-9d7f-e1629f4798c4
+                        taskName: 测漏
+                        taskDefKey: UserTask29
+                        assignee: null
+                        procInstId: 88fb2162-ea24-4e26-9cf7-3b50b3693716
+                        procDefId: 2fea0365-42c3-11e6-a416-68f7283e3e8b
+                        createTime: "2026-11-03T12:22:14.960+00:00"
+                        businessKey: e3f730ae53904771
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarm/aggregate/latest:
+    get:
+      operationId: alarmAggregate.latest
+      tags:
+        - alarm-aggregate
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/AlarmInfoController.java:29-36
+      responses:
+        "200":
+          description: |-
+            与 `/vdms/alarm/selectAlarmInfoByMaxTime` 完全同构：`data` 是裸数组，
+            元素见 `AlarmInfoRow`。语义与行数口径同那条（同一实现、同一 SQL）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/AlarmInfoRow"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 1802127
+                        alarmCode: c221
+                        alarmName: 水站
+                        alarmItem: 压力
+                        alarmTime: "2026-10-27T22:52:33.046+00:00"
+                        alarmValue: -4.62
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarm/selectAlarmInfoByMaxTime:
+    get:
+      operationId: alarm.selectAlarmInfoByMaxTime
+      tags:
+        - alarm-aggregate
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/AlarmInfoController.java:29-36
+      x-l3-semantics: "**不是「今日全部报警」**："
+      responses:
+        "200":
+          description: |-
+            最新一批报警行；`data` 为裸数组，字段取自 alarminfo 表。
+            故附加 `alarmStatus`（表里第 7 列）的**原始码**，不解释 1/2 的业务含义
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/AlarmInfoRow"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 1802127
+                        alarmCode: c221
+                        alarmName: 水站
+                        alarmItem: 压力
+                        alarmTime: "2026-10-27T22:52:33.046+00:00"
+                        alarmValue: -4.62
+                        alarmStatus: 2
+                      - id: 1802128
+                        alarmCode: c222
+                        alarmName: 鲁谷西
+                        alarmItem: 压力
+                        alarmTime: "2026-10-27T22:52:33.046+00:00"
+                        alarmValue: -4.54
+                        alarmStatus: 2
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+components:
+  schemas:
+    AlarmInfoRow:
+      type: object
+      description: |-
+        手册 5.8 的「状态」需要它，因此从 起作为**可选附加字段**返回原始码。
+        **不要**在前端按状态过滤或翻译成中文状态名
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: alarminfo 主键（业务主键，不含用户身份，可入样例）
+        alarmCode:
+          type: string
+          description: 设备 code（与在线监测同源，如 c221）
+        alarmName:
+          type: string
+        alarmItem:
+          type: string
+          description: 报警项中文名（压力/流量…），来自 Alarm_Item 列
+        alarmTime:
+          nullable: true
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+              description: |-
+                新后端 alarm-service 的形状——ISO-8601，且**带 `+00:00`（UTC）**。
+                前端必须先 parse 成时间再按本地时区格式化（`toMillis` 那套两种形状都吃）
+        alarmValue:
+          type: number
+          nullable: true
+        alarmStatus:
+          type: integer
+          nullable: true
+          description: |-
+            手册 5.8「状态」对应的原始状态码（alarminfo.Alarm_Status）。可空；
+            业务未定义 1/2 含义前只展示原始值，不要按它过滤或臆造中文状态名
+    CodeEnvelope:
+      type: object
+      description: "`CommonUtil.constructResponse` 的固定三字段包络（与 portal.openapi.yaml 同一定义）"
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          description: 可为 null、对象或数组，逐接口不同

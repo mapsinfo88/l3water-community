@@ -1,0 +1,3759 @@
+openapi: 3.0.3
+info:
+  title: L3 monitor API
+  version: 0.1.0-mob10
+  description: L3 monitor API
+x-l3-origin: verified
+servers:
+  - url: /
+tags:
+  - name: device
+  - name: area
+  - name: areaRelate
+  - name: monnitor
+  - name: bigUser
+  - name: devicepara
+paths:
+  /vdms/device/selectDevicesByLevel.do:
+    get:
+      operationId: device.selectDevicesByLevel
+      tags:
+        - device
+      summary: 按层级取设备字典（服务端 10 分钟缓存）
+      description: 在线监测树传 1 只会拿到水厂——注意库里的字面值是 `水站`，业务口径叫水厂
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: monitor 相关 JSP 的树/下拉初始化
+      x-l3-evidence: src/main/java/community/controller/MonitorDevicesController.java:27
+      parameters:
+        - name: levels
+          in: query
+          required: true
+          description: 层级数字；控制器签名是原始 int，缺失会绑定失败
+          schema:
+            type: integer
+          example: 2
+      responses:
+        "200":
+          description: 设备列表；无匹配时是空数组（不是错误）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceListEnvelope"
+              examples:
+                success:
+                  summary: levels=1：c1 五里坨为真库抓取原样，c2 杨庄按真库同源字段合成（编号/父级/类型/名称取自 monnitor.selectWorksByCode 的 c2 行，未抓到字典行原文所以不写 id 与经纬度）
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 63
+                        deviceName: 五里坨
+                        lon: "116.128005"
+                        lat: "39.967458000000001"
+                        deviceType: 水站
+                        code: c1
+                        parentcode: c0
+                        levels: "1"
+                        isleaf: null
+                        extendAttr: null
+                      - deviceName: 杨庄
+                        deviceType: 水站
+                        code: c2
+                        parentcode: c0
+                        levels: "1"
+                        isleaf: null
+                        extendAttr: null
+                empty:
+                  summary: 该层级没有设备
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWaterCellByCode.do:
+    get:
+      operationId: monnitor.selectWaterCellByCode
+      tags:
+        - monnitor
+      summary: 查询单个水源井最新数据
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:123
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          example: SC001
+      responses:
+        "200":
+          description: 两种形态共用 200：有数据 / 查无此井（data 为 null）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterCellEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      code: SC001
+                      parentcode: RT01
+                      deviceName: 一号水源井
+                      deviceType: 水源井
+                      lon1: "117.2013"
+                      lat2: "39.0842"
+                      valueDate: 1730083200000
+                      pumpRunStatus: 1
+                      failureStatus: false
+                      electricPower: 128.5
+                      outInstantFlow: 356.2
+                      totalFlow: 812345.6
+                      waterLevel: 12.4
+                      outPress: 0.42
+                      addPumpRunStatus1: 1
+                      addfailureStatus1: false
+                      electricPower1: 62.1
+                      addPumpRunStatus2: 0
+                      addfailureStatus2: false
+                      electricPower2: 0
+                not-found:
+                  summary: 查无此井：code 仍为 0，data 为 null（前端走空态，不是报错）
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                session-expired:
+                  summary: 凭证失效：401 + code=1
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectAll.do:
+    get:
+      operationId: monnitor.selectAll
+      tags:
+        - monnitor
+      summary: 查询全部水源井最新数据（总览/列表页用）
+      description: |-
+        控制器实现已核实：无参数、返回全量水源井列表。
+        新门户的总览与监测列表用它，`selectMonitorAll` 是地图聚合用的按类型批量查询，两者不能互换
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:131-138
+      responses:
+        "200":
+          description: 全量水源井列表；没有井时是空数组，业务失败是 data:null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterCellListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: SC001
+                        parentcode: WC01
+                        deviceName: 一号水源井
+                        deviceType: 水源井
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+                        pumpRunStatus: 1
+                        failureStatus: false
+                        electricPower: 128.5
+                        outInstantFlow: 356.2
+                        totalFlow: 812345.6
+                        waterLevel: 12.4
+                        outPress: 0.42
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectMonitorAll.do:
+    get:
+      operationId: monnitor.selectMonitorAll
+      tags:
+        - monnitor
+      summary: 按设备类型批量查最新值（地图聚合/监测打点用，不是全量列表）
+      description: |-
+        `paras` 与 `paras2` 是的两串：`paras` 是设备类型串（逗号分隔），
+        `paras2` 是每类设备编号用 `/` 拼接后再用逗号分隔。控制器按 `paras2.split(",")` 取同一下标，
+        缺参数会直接 NullPointerException（500），不是空数组。
+        返回的 `data` 是按类型名分组的对象，不是数组——要全量水源井列表请用
+        `monnitor.selectByDeviceTypeAndPrentCode` 按父节点查
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:51-119
+      parameters:
+        - name: paras
+          in: query
+          required: true
+          description: 设备类型串，逗号分隔；参与顺序必须与 paras2 一致（控制器同下标配对）
+          schema:
+            type: string
+          example: 水厂,水源井
+        - name: paras2
+          in: query
+          required: true
+          description: 每类设备编号用 `/` 拼接，再用逗号分隔；水厂/监测点只取每类第一个编号
+          schema:
+            type: string
+          example: SC001/SC002/SC003
+      responses:
+        "200":
+          description: 按类型名分组的对象；请求里没出现的类型不会放键
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitorAllEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      水厂:
+                        - code: WC01
+                          parentcode: ""
+                          waterworkName: 一水厂
+                          deviceType: 水厂
+                          deviceName: 一水厂
+                          lon1: "117.2013"
+                          lat2: "39.0842"
+                          poolLevel1: 3.2
+                          inInstantFlow: 420.5
+                          outInstantFlow: 398.2
+                          outWaterPress: 0.38
+                          valueDate: 1730083200000
+                      水源井:
+                        - code: SC001
+                          parentcode: WC01
+                          deviceName: 一号水源井
+                          deviceType: 水源井
+                          lon1: "117.2013"
+                          lat2: "39.0842"
+                          valueDate: 1730083200000
+                          pumpRunStatus: 1
+                          failureStatus: false
+                          electricPower: 128.5
+                          outInstantFlow: 356.2
+                          totalFlow: 812345.6
+                          waterLevel: 12.4
+                          outPress: 0.42
+                business-failed:
+                  summary: 业务失败仍是 200，msg 里带原因
+                  value:
+                    code: 1
+                    msg: 查询监测数据失败
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+        "403":
+          description: 权限拒绝
+          x-l3-origin: proposed
+          x-l3-note: 实现语义以接口定义为准
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                denied:
+                  value:
+                    code: 1
+                    msg: 当前账号无权访问该数据
+                    data: null
+  /vdms/device/selectSubDevidesByIds.do:
+    get:
+      operationId: device.selectSubDevidesByIds
+      tags:
+        - device
+      summary: 取"水源井/监测点"两类行（类别行 + 设备行），在线监测左侧树的第二、三层
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/MonitorDevicesController.java:43-51
+      responses:
+        "200":
+          description: 类别行与设备行混在同一个数组里；levels="2" 的行当可展开的类别节点，不当设备
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceListEnvelope"
+              examples:
+                success:
+                  summary: 两条真库抓取原样（类别行 c11、设备行 c211）+ 两条同表形状合成（类别行 c21、c22；测压点/监测点的树面名称差取自后端《实时监测分类对照》§1 注②）
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 64
+                        deviceName: 水源井
+                        lon: null
+                        lat: null
+                        deviceType: 水源井
+                        code: c11
+                        parentcode: c1
+                        levels: "2"
+                        isleaf: null
+                        extendAttr: null
+                      - deviceName: 水源井
+                        deviceType: 水源井
+                        code: c21
+                        parentcode: c2
+                        levels: "2"
+                        isleaf: null
+                        extendAttr: null
+                      - deviceName: 测压点
+                        deviceType: 监测点
+                        code: c22
+                        parentcode: c2
+                        levels: "2"
+                        isleaf: null
+                        extendAttr: null
+                      - id: 15
+                        deviceName: 1#
+                        lon: "116.192401"
+                        lat: "39.917883000000003"
+                        deviceType: 水源井
+                        code: c211
+                        parentcode: c21
+                        levels: "3"
+                        isleaf: "1"
+                        extendAttr: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/device/selectDevideByParentIdAndDeviceType.do:
+    get:
+      operationId: device.selectDevideByParentIdAndDeviceType
+      tags:
+        - device
+      summary: 按父设备 + 设备类型取子设备（监测面板按类型分组用）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/MonitorDevicesController.java:65-77
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 配水泵
+        - name: parentcode
+          in: query
+          required: true
+          description: 父设备编号（全小写参数名）
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 子设备列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 201
+                        deviceName: 一号配水泵
+                        code: PM001
+                        parentcode: WC01
+                        deviceType: 配水泵
+                        lon: "117.20"
+                        lat: "39.08"
+                        levels: "3"
+                        isleaf: "1"
+                        extendAttr: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/area/selectAreas.do:
+    get:
+      operationId: area.selectAreas
+      tags:
+        - area
+      summary: 大用户区域字典（服务端 10 分钟缓存）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/AreaDeviceController.java:30-42
+      responses:
+        "200":
+          description: 区域列表；无区域是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaDeviceListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - areaID: A01
+                        areaName: 城东片区
+                        fAreaID: ""
+                        areaType: 1
+                        deviceName: 城东片区
+                        code: A01
+                        parentcode: ""
+                        deviceType: 区域
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/area/selectAreaByParentCodes.do:
+    get:
+      operationId: area.selectAreaByParentCodes
+      tags:
+        - area
+      summary: 取子区域（树里可展开的区域节点）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/AreaDeviceController.java:44-50
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaDeviceListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - areaID: A0101
+                        areaName: 城东一片区
+                        fAreaID: A01
+                        areaType: 2
+                        deviceName: 城东一片区
+                        code: A0101
+                        parentcode: A01
+                        deviceType: 区域
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/areaRelate/selectAreaDeviceRelateByAreaId.do:
+    get:
+      operationId: areaRelate.selectAreaDeviceRelateByAreaId
+      tags:
+        - areaRelate
+      summary: 按区域取关联的大用户计量设备（区域节点展开时加载）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/AreaDeviceRelateController.java:52-60
+      parameters:
+        - name: areaId
+          in: query
+          required: true
+          schema:
+            type: string
+          example: A0101
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AreaDeviceRelateListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - areaID: A0101
+                        meterID: M001
+                        meterType: 1
+                        meterTypeCategory: 1
+                        longtitude: 117.2013
+                        latitude: 39.0842
+                        address: 城东一片区某路 1 号
+                        describe: ""
+                        code: M001
+                        deviceName: 某单位总表
+                        lon: "117.2013"
+                        lat: "39.0842"
+                        deviceType: 大用户
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectByDeviceTypeAndPrentCode.do:
+    get:
+      operationId: monnitor.selectByDeviceTypeAndPrentCode
+      tags:
+        - monnitor
+      summary: 按类型 + 父节点查水源井最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:140-149
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 水源井
+        - name: parentCode
+          in: query
+          required: true
+          description: 父设备编号；参数名是大写 C 的 parentCode（与 device 前缀接口不一致）
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 水源井列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterCellListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: SC001
+                        parentcode: WC01
+                        deviceName: 一号水源井
+                        deviceType: 水源井
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+                        pumpRunStatus: 1
+                        failureStatus: false
+                        electricPower: 128.5
+                        outInstantFlow: 356.2
+                        totalFlow: 812345.6
+                        waterLevel: 12.4
+                        outPress: 0.42
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWorksByCode.do:
+    get:
+      operationId: monnitor.selectWorksByCode
+      tags:
+        - monnitor
+      summary: 按编号查水厂最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:328-335
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 水厂数组；编号不存在时是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterWorksListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: WC01
+                        parentcode: ""
+                        waterworkName: 一水厂
+                        deviceType: 水厂
+                        deviceName: 一水厂
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        poolLevel1: 3.2
+                        poolLevel2: 3.1
+                        poolLevel3: null
+                        inTotalFlow: 90210.5
+                        inInstantFlow: 420.5
+                        inTurbidity: 1.2
+                        outTotalFlow: 88400.2
+                        outInstantFlow: 398.2
+                        outInstantFlow2: 210.4
+                        outWaterPress: 0.38
+                        outTurbidity: 0.3
+                        outChlorine: 0.42
+                        outCSYD: 120.5
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressPointByDeviceTypeAndPrentCode.do:
+    get:
+      operationId: monnitor.selectPressPointByDeviceTypeAndPrentCode
+      tags:
+        - monnitor
+      summary: 按类型 + 父节点查监测点最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:578-587
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 监测点
+        - name: parentCode
+          in: query
+          required: true
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 监测点列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PressPointListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: PP001
+                        parentcode: WC01
+                        deviceType: 监测点
+                        deviceName: 出厂压力点
+                        pressPointName: 出厂压力点
+                        press: 0.36
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+                        upper_Limit: 0.6
+                        lower_Limit: 0.2
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressPointByCode.do:
+    get:
+      operationId: monnitor.selectPressPointByCode
+      tags:
+        - monnitor
+      summary: 按编号查单个监测点最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:560-567
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          example: PP001
+      responses:
+        "200":
+          description: 对象或 null（查无此点是 null，不是错误）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PressPointEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      code: PP001
+                      parentcode: WC01
+                      deviceType: 监测点
+                      deviceName: 出厂压力点
+                      pressPointName: 出厂压力点
+                      press: 0.36
+                      lon1: "117.2013"
+                      lat2: "39.0842"
+                      valueDate: 1730083200000
+                      upper_Limit: 0.6
+                      lower_Limit: 0.2
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectAllWaterQuality.do:
+    get:
+      operationId: monnitor.selectAllWaterQuality
+      tags:
+        - monnitor
+      summary: 全部水质指标最新值（手册 5.7「水质」，新增）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: monitor-service JdbcMonitorQuery.selectAllWaterQuality / MonitorController.selectAllWaterQuality
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 手册 5.7 要求动态显示压力/流量/水质。真源是 productdata.v_scada 实时视图： 水厂 paraIndex 11/13（CSZD / CSYD）与加氯罐 paraIndex 5（AIT2101_PV 余氯）； sjspipe 副本把同批指标挂在「水站」的 23/24/25，SQL 两种口径都兼容。 指标名保留 SCADA 原始 TagName，业务未确认字典前不臆造中文名；无数据返回空数组
+      description: |-
+        每个 (code, paraIndex) 一行：code/deviceName/deviceType/paraIndex/tagName/value/valueDate。
+        valueDate 兼容毫秒数与 ISO 串
+      responses:
+        "200":
+          description: 数组包络
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/CodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code:
+                              type: string
+                            deviceName:
+                              type: string
+                            deviceType:
+                              type: string
+                            paraIndex:
+                              type: integer
+                            tagName:
+                              type: string
+                              nullable: true
+                            value:
+                              type: number
+                              nullable: true
+                            valueDate:
+                              nullable: true
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+  /vdms/monnitor/selectAllPressPoints.do:
+    get:
+      operationId: monnitor.selectAllPressPoints
+      tags:
+        - monnitor
+      summary: 全部监测点（压力点）最新值（新增，B4）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: monitor-service JdbcMonitorQuery.selectAllPressPoints / MonitorController.selectAllPressPoints
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: |-
+        返回全部压力点最新一帧，字段与 PressPoint 一致：
+        code/parentcode/lon1/lat2/deviceName/deviceType/valueDate/press/upper_Limit/lower_Limit。
+        无数据返回空数组（code=0），不报错
+      responses:
+        "200":
+          description: 数组包络
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PressPointListEnvelope"
+              examples:
+                allPoints:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: PP001
+                        parentcode: RT01
+                        deviceType: 监测点
+                        deviceName: 出厂压力点
+                        press: 0.36
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+                        upper_Limit: 0.6
+                        lower_Limit: 0.2
+                      - code: PP002
+                        parentcode: RT02
+                        deviceType: 监测点
+                        deviceName: 末梢压力点
+                        press: 0.28
+                        lon1: "117.2101"
+                        lat2: "39.0901"
+                        valueDate: "2026-11-19T10:30:00"
+                        upper_Limit: null
+                        lower_Limit: null
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          description: Bearer 缺失/过期/伪造/已吊销
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPupmByDeviceTypeAndPrentCode.do:
+    get:
+      operationId: monnitor.selectPupmByDeviceTypeAndPrentCode
+      tags:
+        - monnitor
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:659-668
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 配水泵
+        - name: parentCode
+          in: query
+          required: true
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 配水泵列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PumpRoomListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: PM001
+                        deviceName: 一号配水泵
+                        pumpRunStatus: 1
+                        failureStatus: false
+                        electricPower: 62.1
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectAddChlorineByDeviceTypeAndPrentCode.do:
+    get:
+      operationId: monnitor.selectAddChlorineByDeviceTypeAndPrentCode
+      tags:
+        - monnitor
+      summary: 按类型 + 父节点查加氯罐
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:714-724
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 加氯罐
+        - name: parentCode
+          in: query
+          required: true
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 加氯罐列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddChlorineListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: CL001
+                        deviceName: 一号加氯罐
+                        pumpRunStatus: 1
+                        valveSwitchStatus: true
+                        chlorineTankLevel: 68.5
+                        dosage: 12.4
+                        outChlorine: 0.42
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressureStationByDeviceTypeAndPrentCode.do:
+    get:
+      operationId: monnitor.selectPressureStationByDeviceTypeAndPrentCode
+      tags:
+        - monnitor
+      summary: 按类型 + 父节点查加压泵
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:782-791
+      parameters:
+        - name: deviceType
+          in: query
+          required: true
+          schema:
+            type: string
+          example: 加压泵
+        - name: parentCode
+          in: query
+          required: true
+          schema:
+            type: string
+          example: WC01
+      responses:
+        "200":
+          description: 加压泵列表；实体没有压力字段，只有运行/故障/耗电
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PressureStationListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: PS001
+                        deviceName: 一号加压泵
+                        deviceName2: 一号加压泵（备用名）
+                        pumpRunStatus: 1
+                        failureStatus: false
+                        electricPower: 48.7
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectCompStationMonitorByCode.do:
+    get:
+      operationId: monnitor.selectCompStationMonitorByCode
+      tags:
+        - monnitor
+      summary: 按编号查加压站最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:838-844
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+          example: CS001
+      responses:
+        "200":
+          description: 加压站数组（返回 List，不是单个对象）；编号不存在时是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompStationListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: CS001
+                        parentcode: WC01
+                        deviceType: 加压站
+                        deviceName: 城东加压站
+                        deviceName2: 城东加压站
+                        inWaterPress: 0.22
+                        outWaterPress: 0.45
+                        outInstantFlow: 210.4
+                        totalFlow: 45012.3
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/bigUser/selectBigUserMonitorByAreaID.do:
+    get:
+      operationId: bigUser.selectBigUserMonitorByAreaID
+      tags:
+        - bigUser
+      summary: 按区域查大用户最新值
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BigUserMonitorController.java:38-45
+      parameters:
+        - name: areaId
+          in: query
+          required: true
+          schema:
+            type: string
+          example: A0101
+      responses:
+        "200":
+          description: 大用户列表；无匹配是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BigUserListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: M001
+                        parentcode: A0101
+                        deviceType: 大用户
+                        deviceName: 某单位总表
+                        flow: 12.4
+                        totalFlow: 45012.3
+                        press: 0.31
+                        address: 城东一片区某路 1 号
+                        meterType: "1"
+                        meterKJ: DN100
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/bigUser/selectBigUserMonitorByBigUserID.do:
+    get:
+      operationId: bigUser.selectBigUserMonitorByBigUserID
+      tags:
+        - bigUser
+      summary: 按大用户编号查最新值（返回列表，不是单个对象）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BigUserMonitorController.java:46-53
+      parameters:
+        - name: bigUserID
+          in: query
+          required: true
+          schema:
+            type: string
+          example: M001
+      responses:
+        "200":
+          description: 大用户列表；编号不存在时是空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BigUserListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: M001
+                        parentcode: A0101
+                        deviceType: 大用户
+                        deviceName: 某单位总表
+                        flow: 12.4
+                        totalFlow: 45012.3
+                        press: 0.31
+                        address: 城东一片区某路 1 号
+                        meterType: "1"
+                        meterKJ: DN100
+                        lon1: "117.2013"
+                        lat2: "39.0842"
+                        valueDate: 1730083200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWellSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectWellSinglByCodeAndTime
+      tags:
+        - history
+      summary: 水源井单字段历史曲线（fieldName=paraNameCN 列值，服务端翻译 TagName）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:190
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          description: yyyy-MM-dd HH:mm:ss，解析失败 code:1
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: true
+          description: paraNameCN 列值，不是中文标签：productdata 这一列存的是实体字段名（outInstantFlow/waterLevel/totalFlow/pumpRunStatus/failureStatus/electricPower/outWaterPress…），传中文标签字典查无→空态。479 行里 141 行 paraNameCN 为 NULL，这些参数只能用 paraIndex 族取
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 曲线点；空态 code:0 空数组
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWellTwoByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectWellTwoByCodeAndTime
+      tags:
+        - history
+      summary: 水源井双字段历史曲线（twoFieldName=paraNameCN 列值逗号分隔）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:242
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: twoFieldName
+          in: query
+          required: true
+          description: 中文名逗号分隔，如 液位
+          瞬时流量: null
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "'{data0:[[ms,v]...],data1:[[ms,v]...]}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DualCurveEnvelope"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      data0: []
+                      data1: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWorksByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectWorksByCodeAndTime
+      tags:
+        - history
+      summary: 水厂双字段历史曲线（twoFieldName=paraNameCN 列值逗号分隔）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:380
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: twoFieldName
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "'{data0,data1}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DualCurveEnvelope"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      data0: []
+                      data1: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWorkSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectWorkSinglByCodeAndTime
+      tags:
+        - history
+      summary: 水厂单字段历史曲线（paraIndex 权威，fieldName 忽略）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:463
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: paraIndex
+          in: query
+          required: true
+          description: 权威参数，查 monitordevicesparas 翻译 TagName
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "'{datas:[[ms,v]...]}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1475997430000
+                          - 3377.533
+                        - - 1475997430000
+                          - 3377.533
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPumpSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectPumpSinglByCodeAndTime
+      tags:
+        - history
+      summary: 配水泵单字段历史曲线（paraIndex 权威）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:671
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: paraIndex
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "'{datas}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1475997418000
+                          - 1
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectAddChlorineSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectAddChlorineSinglByCodeAndTime
+      tags:
+        - history
+      summary: 加氯单字段历史曲线（paraIndex 权威）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:726
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: paraIndex
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "'{datas}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1475997405000
+                          - 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressureStationSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectPressureStationSinglByCodeAndTime
+      tags:
+        - history
+      summary: 加压泵单字段历史曲线（paraIndex 权威）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:793
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: paraIndex
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "'{datas}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1475997459000
+                          - 966
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectCompStationSinglByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectCompStationSinglByCodeAndTime
+      tags:
+        - history
+      summary: 加压站单字段历史曲线（paraIndex 权威——工单附录 C-1 结论）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:846
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: false
+          description: 服务端忽略（仅日志）
+          schema:
+            type: string
+        - name: paraIndex
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: "'{datas}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1475997459000
+                          - 966
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressPointByCodeAndTime.do:
+    get:
+      operationId: monnitor.selectPressPointByCodeAndTime
+      tags:
+        - history
+      summary: 监测点历史曲线（无 fieldName，固定 paraIndex=1，键名 press）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:598
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "'{press:[[ms,v]...]}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      press:
+                        - - 1475997418000
+                          - 1
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/bigUser/selectBigUserMonitorSinglByCodeAndTime.do:
+    get:
+      operationId: bigUser.selectBigUserMonitorSinglByCodeAndTime
+      tags:
+        - history
+      summary: 大用户单字段历史曲线（field 白名单 flow|totalFlow|press|address）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BigUserMonitorController.java:54
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: bigUserID
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: fieldName
+          in: query
+          required: true
+          description: 白名单 flow|totalFlow|press|address，非法值→空态
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "'{datas}'"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurveEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      datas:
+                        - - 1459300449000
+                          - 29690
+                        - - 1459300449000
+                          - 29690
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWellByCodeAndTimePage.do:
+    get:
+      operationId: monnitor.selectWellByCodeAndTimePage
+      tags:
+        - history
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:300
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: PageResult 五字段
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      pageNo: 1
+                      pageSize: 10
+                      total: 6
+                      pages: 1
+                      dataList:
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: null
+                          failureStatus: null
+                          electricPower: null
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: 215.71
+                          outPress: null
+                          addPumpRunStatus1: null
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:16:28.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: null
+                          failureStatus: null
+                          electricPower: null
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: null
+                          outPress: null
+                          addPumpRunStatus1: 41.14
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:16:33.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: 1
+                          failureStatus: null
+                          electricPower: null
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: null
+                          outPress: null
+                          addPumpRunStatus1: null
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:16:58.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: null
+                          failureStatus: 0
+                          electricPower: null
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: null
+                          outPress: null
+                          addPumpRunStatus1: null
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:17:05.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: null
+                          failureStatus: null
+                          electricPower: 3
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: null
+                          outPress: null
+                          addPumpRunStatus1: null
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:18:23.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          pumpRunStatus: null
+                          failureStatus: null
+                          electricPower: null
+                          outInstantFlow: null
+                          totalFlow: null
+                          waterLevel: null
+                          outPress: 10
+                          addPumpRunStatus1: null
+                          addfailureStatus1: null
+                          addPumpRunStatus2: null
+                          addfailureStatus2: null
+                          valueDate: "2016-10-09T07:18:24.000+00:00"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectWorksByCodeAndTimePage.do:
+    get:
+      operationId: monnitor.selectWorksByCodeAndTimePage
+      tags:
+        - history
+      summary: 水厂历史分页
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:347
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: PageResult 五字段
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      pageNo: 1
+                      pageSize: 10
+                      total: 2
+                      pages: 1
+                      dataList:
+                        - code: c2
+                          parentcode: c0
+                          lon1: "116.192401"
+                          lat2: "39.967458000000001"
+                          deviceType: 水站
+                          deviceName: 杨庄
+                          inTotalFlow: null
+                          inInstantFlow: 3377.53
+                          inTurbidity: null
+                          poolLevel1: null
+                          poolLevel2: null
+                          poolLevel3: null
+                          outTotalFlow: null
+                          outInstantFlow: null
+                          outInstantFlow2: null
+                          outWaterPress: null
+                          outTurbidity: null
+                          outChlorine: null
+                          outCSYD: null
+                          valueDate: "2016-10-09T07:17:10.000+00:00"
+                        - code: c2
+                          parentcode: c0
+                          lon1: "116.192401"
+                          lat2: "39.967458000000001"
+                          deviceType: 水站
+                          deviceName: 杨庄
+                          inTotalFlow: 3362.03
+                          inInstantFlow: null
+                          inTurbidity: 0
+                          poolLevel1: null
+                          poolLevel2: null
+                          poolLevel3: null
+                          outTotalFlow: null
+                          outInstantFlow: null
+                          outInstantFlow2: null
+                          outWaterPress: null
+                          outTurbidity: null
+                          outChlorine: null
+                          outCSYD: null
+                          valueDate: "2016-10-09T07:17:11.000+00:00"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/selectPressPointByCodeAndTimePage.do:
+    get:
+      operationId: monnitor.selectPressPointByCodeAndTimePage
+      tags:
+        - history
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:635
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: PageResult 五字段
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      pageNo: 1
+                      pageSize: 10
+                      total: 6
+                      pages: 1
+                      dataList:
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: null
+                          valueDate: "2016-10-09T07:16:28.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: null
+                          valueDate: "2016-10-09T07:16:33.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: 1
+                          valueDate: "2016-10-09T07:16:58.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: null
+                          valueDate: "2016-10-09T07:17:05.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: null
+                          valueDate: "2016-10-09T07:18:23.000+00:00"
+                        - code: c2118
+                          parentcode: c21
+                          lon1: "116.16847300000001"
+                          lat2: "39.955573999999999"
+                          deviceName: 18#
+                          deviceType: 水源井
+                          press: null
+                          valueDate: "2016-10-09T07:18:24.000+00:00"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/bigUser/selectBigUserMonitorByCodeAndTimePage.do:
+    get:
+      operationId: bigUser.selectBigUserMonitorByCodeAndTimePage
+      tags:
+        - history
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BigUserMonitorController.java:96
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: bigUserID
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: startTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: PageSize
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: PageResult 五字段
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      pageNo: 1
+                      pageSize: 10
+                      total: 2
+                      pages: 1
+                      dataList:
+                        - code: "00002274"
+                          parentcode: "1"
+                          deviceName: "00002274"
+                          lon1: 116.1961
+                          lat2: 39.91036
+                          flow: 8
+                          totalFlow: 29690
+                          press: 0
+                          address: 古城北路小区-东南门外
+                          deviceType: 大用户
+                          valueDate: "2016-03-30T01:14:09.000+00:00"
+                        - code: "00002274"
+                          parentcode: "1"
+                          deviceName: "00002274"
+                          lon1: 116.1961
+                          lat2: 39.91036
+                          flow: 8
+                          totalFlow: 29690
+                          press: 0
+                          address: 古城北路小区-东南门外
+                          deviceType: 大用户
+                          valueDate: "2016-03-30T01:14:09.000+00:00"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/devicepara/selectMonitorParaByDeviceCodeAndParaIndex.do:
+    get:
+      operationId: devicepara.selectMonitorParaByDeviceCodeAndParaIndex
+      tags:
+        - devicepara
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/MonitorDevicesparasController.java:27
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 其余全部照抄：路径、参数名、`{code,msg,data}` 包络、code 语义（SUCCESS=0/FAILED=1
+      parameters:
+        - name: deviceCode
+          in: query
+          required: false
+          description: 设备编码；缺失按「查无」处理，不报错
+          schema:
+            type: string
+          example: c13
+        - name: paraIndex
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 1
+      responses:
+        "200":
+          description: 命中一行给对象；查无给 `data:null` 且 `code:0`；同键多行给 `code:1 + data:null`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonitorParaEnvelope"
+              examples:
+                success:
+                  summary: c13 + paraIndex=1，整行取自 productdata 原样
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      id: 612
+                      deviceCode: c13
+                      paraName: wu_sc_jsljll
+                      paraIndex: 1
+                      paraNameCN: null
+                notFound:
+                  summary: 接口语义以参数与响应定义为准
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+                ambiguous:
+                  summary: 接口语义以参数与响应定义为准
+                  value:
+                    code: 1
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/monnitor/procedureUp_selectYunYing.do:
+    get:
+      operationId: monnitor.selectYunYing
+      tags:
+        - monnitor
+      summary: 运营总览指标（13 字段，杨庄/五里坨双列）
+      description: （稳定键集，不补 0、不估算）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/WaterCellMonitorController.java:903-909
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: data 为单行数组；运营指标数据源未配置时是 code=1 + data:null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YunYingListEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - daytotalflow: 44875
+                        dmaPJCXL: null
+                        dmaPJLSL: null
+                        yzOutWaterPress: 0.35
+                        wltOutWaterPress: null
+                        minPress: -0.2
+                        wltMinPress: null
+                        yzOutTurbidity: 0.16
+                        wltOutTurbidity: null
+                        yzOutChlorine: null
+                        wltOutChlorine: null
+                        yzOutCSYD: 412.69
+                        wltOutCSYD: null
+                datasource-missing:
+                  summary: 未配置 productdata 只读数据源
+                  value:
+                    code: 1
+                    msg: 运营指标数据源未配置
+                    data: null
+components:
+  schemas:
+    DeviceListEnvelope:
+      type: object
+      description: 数组或 null：无匹配是空数组，业务失败是 null
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Device"
+    Device:
+      type: object
+      properties:
+        id:
+          type: integer
+        deviceName:
+          type: string
+        code:
+          type: string
+        parentcode:
+          type: string
+        deviceType:
+          type: string
+        lon:
+          type: string
+          nullable: true
+        lat:
+          type: string
+          nullable: true
+        levels:
+          type: string
+          nullable: true
+        isleaf:
+          type: string
+          nullable: true
+        extendAttr:
+          type: string
+          nullable: true
+    WaterCellEnvelope:
+      type: object
+      description: 对象或 null：业务失败与查无此井都是 data:null，仍是 HTTP 200
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/WaterCell"
+    WaterCell:
+      type: object
+      description: 数值字段是 number（可能为 null），`valueDate` 是 java.sql.Timestamp → 毫秒数
+      properties:
+        code:
+          type: string
+        parentcode:
+          type: string
+        deviceName:
+          type: string
+        deviceType:
+          type: string
+        lon1:
+          type: string
+          nullable: true
+        lat2:
+          type: string
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+        pumpRunStatus:
+          type: integer
+          nullable: true
+        failureStatus:
+          type: boolean
+          nullable: true
+        electricPower:
+          type: number
+          nullable: true
+        outInstantFlow:
+          type: number
+          nullable: true
+        totalFlow:
+          type: number
+          nullable: true
+        waterLevel:
+          type: number
+          nullable: true
+        outPress:
+          type: number
+          nullable: true
+        addPumpRunStatus1:
+          type: integer
+          nullable: true
+        addfailureStatus1:
+          type: boolean
+          nullable: true
+        electricPower1:
+          type: number
+          nullable: true
+        addPumpRunStatus2:
+          type: integer
+          nullable: true
+        addfailureStatus2:
+          type: boolean
+          nullable: true
+        electricPower2:
+          type: number
+          nullable: true
+    WaterCellListEnvelope:
+      type: object
+      description: 数组或 null：业务失败时 data 为 null（CommonUtil.constructResponse 的第三参）
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/WaterCell"
+    MonitorAllEnvelope:
+      type: object
+      description: 对象或 null：业务失败时 data 为 null
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/MonitorAllData"
+    MonitorAllData:
+      type: object
+      description: 按中文设备类型名分组的最新值。控制器只为请求里出现的类型放键
+      properties:
+        水厂:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaterWorks"
+        水源井:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaterCell"
+        加压站:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompStation"
+        监测点:
+          type: array
+          items:
+            $ref: "#/components/schemas/PressPoint"
+        大用户:
+          type: array
+          items:
+            $ref: "#/components/schemas/BigUser"
+    WaterWorks:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        parentcode:
+          type: string
+          nullable: true
+        waterworkName:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        lon1:
+          type: string
+          nullable: true
+        lat2:
+          type: string
+          nullable: true
+        poolLevel1:
+          type: number
+          nullable: true
+        poolLevel2:
+          type: number
+          nullable: true
+        poolLevel3:
+          type: number
+          nullable: true
+        inTotalFlow:
+          type: number
+          nullable: true
+        inInstantFlow:
+          type: number
+          nullable: true
+        inTurbidity:
+          type: number
+          nullable: true
+        outTotalFlow:
+          type: number
+          nullable: true
+        outInstantFlow:
+          type: number
+          nullable: true
+        outInstantFlow2:
+          type: number
+          nullable: true
+        outWaterPress:
+          type: number
+          nullable: true
+        outTurbidity:
+          type: number
+          nullable: true
+        outChlorine:
+          type: number
+          nullable: true
+        outCSYD:
+          type: number
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+        upper_Limit:
+          type: number
+          nullable: true
+        lower_Limit:
+          type: number
+          nullable: true
+    CompStation:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        parentcode:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        deviceName2:
+          type: string
+          nullable: true
+        inWaterPress:
+          type: number
+          nullable: true
+        outWaterPress:
+          type: number
+          nullable: true
+        outInstantFlow:
+          type: number
+          nullable: true
+        totalFlow:
+          type: number
+          nullable: true
+        lon1:
+          type: string
+          nullable: true
+        lat2:
+          type: string
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+    PressPoint:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        parentcode:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        pressPointName:
+          type: string
+          nullable: true
+        press:
+          type: number
+          nullable: true
+        lon1:
+          type: string
+          nullable: true
+        lat2:
+          type: string
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+        upper_Limit:
+          type: number
+          nullable: true
+        lower_Limit:
+          type: number
+          nullable: true
+    BigUser:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        parentcode:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        flow:
+          type: number
+          nullable: true
+        totalFlow:
+          type: number
+          nullable: true
+        press:
+          type: number
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        meterType:
+          type: string
+          nullable: true
+        meterKJ:
+          type: string
+          nullable: true
+        lon1:
+          type: string
+          nullable: true
+        lat2:
+          type: string
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+    CodeEnvelope:
+      type: object
+      description: "`CommonUtil.constructResponse` 的固定三字段包络"
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          description: 可为 null、对象或数组，逐接口不同
+    AreaDeviceListEnvelope:
+      type: object
+      description: 区域数组或 null
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/AreaDevice"
+    AreaDevice:
+      type: object
+      description: |-
+        Jackson 1.9 对 getAreaID / getFAreaID 的属性名大小写未实机抓包核实 [挂起-生产]，
+        前端 adapter 必须同时容忍 areaID/AreaID、fAreaID/FAreaID
+      properties:
+        areaID:
+          type: string
+          nullable: true
+        areaName:
+          type: string
+          nullable: true
+        fAreaID:
+          type: string
+          nullable: true
+        areaType:
+          type: integer
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        code:
+          type: string
+          nullable: true
+        parentcode:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+    AreaDeviceRelateListEnvelope:
+      type: object
+      description: 关联设备数组或 null
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/AreaDeviceRelate"
+    AreaDeviceRelate:
+      type: object
+      properties:
+        areaID:
+          type: string
+          nullable: true
+        meterID:
+          type: string
+          nullable: true
+        meterType:
+          type: integer
+          nullable: true
+        meterTypeCategory:
+          type: integer
+          nullable: true
+        longtitude:
+          type: number
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        describe:
+          type: string
+          nullable: true
+        code:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        lon:
+          type: string
+          nullable: true
+        lat:
+          type: string
+          nullable: true
+        deviceType:
+          type: string
+          nullable: true
+    WaterWorksListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/WaterWorks"
+    PressPointListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/PressPoint"
+    PressPointEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PressPoint"
+    PumpRoomListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/PumpRoom"
+    PumpRoom:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        pumpRunStatus:
+          type: integer
+          nullable: true
+        failureStatus:
+          type: boolean
+          nullable: true
+        electricPower:
+          type: number
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+    AddChlorineListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/AddChlorine"
+    AddChlorine:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        pumpRunStatus:
+          type: integer
+          nullable: true
+        valveSwitchStatus:
+          type: boolean
+          nullable: true
+        chlorineTankLevel:
+          type: number
+          nullable: true
+        dosage:
+          type: number
+          nullable: true
+        outChlorine:
+          type: number
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+    PressureStationListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/PressureStation"
+    PressureStation:
+      type: object
+      properties:
+        code:
+          type: string
+          nullable: true
+        deviceName:
+          type: string
+          nullable: true
+        deviceName2:
+          type: string
+          nullable: true
+        pumpRunStatus:
+          type: integer
+          nullable: true
+        failureStatus:
+          type: boolean
+          nullable: true
+        electricPower:
+          type: number
+          nullable: true
+        valueDate:
+          oneOf:
+            - type: integer
+              format: int64
+            - type: string
+          nullable: true
+    CompStationListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/CompStation"
+    BigUserListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/BigUser"
+    CurveEnvelope:
+      type: object
+      description: code/msg/data；data 里唯一键是 datas 或 data0/data1 或 press（按接口而定），值为 [epochMillis,value] 二元组数组；空态是空数组 + code:0
+    DualCurveEnvelope:
+      type: object
+      description: data0/data1 两个数组键，空态也是两个空数组
+    PublicMonitorSeriesPoint:
+      type: array
+      description: "[采集时间（毫秒）, 读数]；读数是 number 或 null，不补 0"
+      minItems: 2
+      maxItems: 2
+      prefixItems:
+        - type: integer
+          format: int64
+        - type: number
+          nullable: true
+      items:
+        type: number
+        nullable: true
+    PublicMonitorSeriesEnvelope:
+      type: object
+      description: 单字段曲线包络；无数据时 code:1、data:null（与分页接口不同）
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - type: object
+              required:
+                - datas
+              properties:
+                datas:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PublicMonitorSeriesPoint"
+    PublicMonitorTwoSeriesEnvelope:
+      type: object
+      description: 双字段曲线包络；data0/data1 按键名对应 twoFieldName 的两个字段，可能为空数组
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - type: object
+              properties:
+                data0:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PublicMonitorSeriesPoint"
+                data1:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PublicMonitorSeriesPoint"
+    PublicMonitorPressSeriesEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - type: object
+              required:
+                - press
+              properties:
+                press:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PublicMonitorSeriesPoint"
+    PageEnvelope:
+      type: object
+    MonitorParaEnvelope:
+      type: object
+      description: "`{code,msg,data}`；data 是单行对象或 null（查无=code:0+null，同键多行=code:1+null）"
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/MonitorParaRow"
+    MonitorParaRow:
+      type: object
+      required:
+        - id
+        - paraName
+        - paraIndex
+      properties:
+        id:
+          type: integer
+        deviceCode:
+          type: string
+          nullable: true
+        paraName:
+          type: string
+          nullable: true
+          description: SCADA 点位名（TagName），如 `wu_sc_jsljll` / `PI2101_PV`——这才是曲线查询要的键
+        paraIndex:
+          type: integer
+          nullable: true
+        paraNameCN:
+          type: string
+          nullable: true
+          description: 列名带 CN 但存的是实体字段名（outInstantFlow / waterLevel / …），且 479 行里 141 行为 NULL；只有水源井族和 c24 两行有值
+    YunYingListEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/YunYing"
+    YunYing:
+      type: object
+      properties:
+        daytotalflow:
+          type: number
+          nullable: true
+        dmaPJCXL:
+          type: number
+          nullable: true
+        dmaPJLSL:
+          type: number
+          nullable: true
+        yzOutWaterPress:
+          type: number
+          nullable: true
+        wltOutWaterPress:
+          type: number
+          nullable: true
+        minPress:
+          type: number
+          nullable: true
+        wltMinPress:
+          type: number
+          nullable: true
+        yzOutTurbidity:
+          type: number
+          nullable: true
+        wltOutTurbidity:
+          type: number
+          nullable: true
+        yzOutChlorine:
+          type: number
+          nullable: true
+        wltOutChlorine:
+          type: number
+          nullable: true
+        yzOutCSYD:
+          type: number
+          nullable: true
+        wltOutCSYD:
+          type: number
+          nullable: true

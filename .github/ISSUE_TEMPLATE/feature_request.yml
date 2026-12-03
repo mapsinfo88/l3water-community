@@ -1,0 +1,44 @@
+name: Feature request
+description: Propose a community feature or extension
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read ARCHITECTURE.md, EXTENDING.md, and docs/STABLE-API-SPI.md before proposing a new public interface.
+        Do not include customer data, private mappings, or commercial implementation details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and use case
+      validations:
+        required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      validations:
+        required: true
+  - type: dropdown
+    id: boundary
+    attributes:
+      label: Boundary
+      options:
+        - Community core
+        - Stable API/SPI
+        - Candidate extension point
+        - Customer overlay
+        - Documentation
+        - Unsure
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and migration impact
+      description: Include API/SPI, OpenAPI, mapping format, database, and rollback implications.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

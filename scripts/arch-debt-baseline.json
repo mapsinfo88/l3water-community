@@ -1,0 +1,28 @@
+{
+  "measuredAt": "2026-11-24",
+  "sqlCallSites": 596,
+  "untypedMaps": 1918,
+  "javaFiles": 387,
+  "boilerplateCopies": 81,
+  "boilerplate": {
+    "CodeEnvelope.java": 13,
+    "SecurityConfig.java": 12,
+    "BearerAuthFilter.java": 12,
+    "WebConfig.java": 12,
+    "AuthzConfig.java": 12,
+    "DbRevocationStore.java": 11,
+    "BusinessExceptionHandler.java": 9
+  },
+  "modules": 18,
+  "gapsFilled": 1,
+  "gapFilled": {
+    "DataSourceConnector": 0,
+    "EventConnector": 15,
+    "WorkflowHook": 0,
+    "FieldSchemaProvider": 0,
+    "AlgorithmProvider": 0,
+    "ReportProvider": 0,
+    "l3-metadata": 0
+  },
+  "gbkFiles": 0
+}

@@ -1,0 +1,45 @@
+schemaVersion: "1.0"
+kind: mapping
+id: work-order-renamed
+version: 1
+updatedAt: 2026-11-24
+
+source:
+  datasource: probe
+  table: "${table}"
+
+domains:
+  probe_work: { table: l3_probe_work, pk: task_id, addr: addr }
+
+writes:
+  update: "update ${table} set ${assignments} where ${pk} = ?"
+  insert: "insert into ${table} (${columns}) values (${placeholders})"
+
+projection:
+  - { column: "t.*" }
+
+filters:
+  - key: taskStatuses
+    when: PRESENT
+    expand: true
+    sql: "status_code in (${slots})"
+    bind: [taskStatuses]
+  - key: keyword
+    when: PRESENT
+    sql: "(${pk} like ? or ${addr} like ? or doc_no like ?)"
+    bind: [keywordLike, keywordLike, keywordLike]
+
+orderBy:
+  default: "dispatched_at desc, ${pk} desc"
+
+pagination:
+  sql: "limit ? offset ?"
+  bind: [limit, offset]
+
+count:
+  sql: "select count(*) from ${table} where 1=1"
+
+detail:
+  extraProjection:
+    - { column: "NULL", alias: batch_num }
+  where: "${pk} = ?"

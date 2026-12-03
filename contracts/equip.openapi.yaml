@@ -1,0 +1,1876 @@
+openapi: 3.0.3
+info:
+  title: equip 域接口契约（设施维护）
+  version: 0.1.0-equip4
+  description: equip 域接口契约（设施维护）
+servers:
+  - url: /
+tags:
+  - name: equip-state
+    description: 设施维护状态（裸数组读）
+  - name: equip-plan
+  - name: equip-org
+    description: 人员选择（部门/设施维护班组，裸数组）
+  - name: equip-flow
+    description: 流程判定与流程推进（判定 verified；推进 pending-bpm-adapter）
+  - name: equip-list
+  - name: equip-report
+    description: 设施维护统计（列表 / 上报事件 / 导出）
+paths:
+  /vdms/equip/equipstate.mvc:
+    get:
+      operationId: equip.equipstate
+      tags:
+        - equip-state
+      summary: 按月份+设施维护人查设施维护管线状态（裸数组）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:195
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: equiptime
+          in: query
+          required: true
+          description: 日期串，服务端取前 7 位作月份
+          schema:
+            type: string
+        - name: username
+          in: query
+          required: true
+          description: 设施维护人 sys_user.UserName
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸数组（EqStatus 六字段：TaskId/LineObjID/LineStatus/LineColor/LineWidth/EquipTime）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - TaskId: 38416730-b665-490b-9256-3ef3350e8ec6
+                      LineObjID: L0001
+                      LineStatus: "1"
+                      LineColor: red
+                      LineWidth: "3"
+                      EquipTime: "2016-08-05 10:00:00"
+                empty:
+                  value: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/getEquipPlanDetailByEquipPlanId.mvc:
+    get:
+      operationId: equip.getEquipPlanDetailByEquipPlanId
+      tags:
+        - equip-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:535
+      parameters:
+        - name: equipPlanId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸对象（equipPlanId/planMan/planBeginTime(TimeString)/planEndTime(TimeString)/planMonth/leakTarget/leakContent/dealCondition/isSubmit/approveReason/processId/leakArea/leakLine/generateTaskStatus/leakPlanCreateTime/finishTime）；查无 → 空体
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+              examples:
+                success:
+                  value:
+                    equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                    planMan: u1
+                    isSubmit: 2
+                    generateTaskStatus: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2UpdateEquipPlan.mvc:
+    post:
+      operationId: equip.go2UpdateEquipPlan
+      tags:
+        - equip-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:557
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanId
+              properties:
+                equipPlanId:
+                  type: string
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                planMonth:
+                  type: string
+                leakTarget:
+                  type: string
+                leakContent:
+                  type: string
+                leakArea:
+                  type: string
+                leakLine:
+                  type: string
+                dealCondition:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本"修改成功"或"修改失败"
+          content:
+            text/plain:
+              examples:
+                成功:
+                  value: 修改成功
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/getUserListByDeptId.mvc:
+    post:
+      operationId: equip.getUserListByDeptId
+      tags:
+        - equip-org
+      summary: 部门→岗位→人员（裸数组，前端消费 id/realName）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:1297
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - deptId
+              properties:
+                deptId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - id: u1
+                      realName: 张三
+                      userName: zhangsan
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/getEquipManGroupMemberByGroupId.mvc:
+    post:
+      operationId: equip.getEquipManGroupMemberByGroupId
+      tags:
+        - equip-org
+      summary: 设施维护班组→组员（裸数组）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:1657
+      x-l3-note: 同 getUserListByDeptId 的字段口径（id/realName/userName）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - groupId
+              properties:
+                groupId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - id: u2
+                      realName: 李四
+                      userName: lisi
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/getJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: equip.getJudgmentWorkFlowTaskId
+      tags:
+        - equip-flow
+      summary: 流程任务存在性判定（直写纯文本 "1"/"-1"）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:247
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskId
+              properties:
+                taskId:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本 "1"（act_ru_task 存在）或 "-1"
+          content:
+            text/plain:
+              examples:
+                exists:
+                  value: "1"
+                missing:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/getBatchJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: equip.getBatchJudgmentWorkFlowTaskId
+      tags:
+        - equip-flow
+      summary: 批量任务存在性判定（"1"/"-1"，任一缺失即 -1）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:271
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskIdsStr
+              properties:
+                taskIdsStr:
+                  type: string
+                  description: 逗号分隔 taskId
+      responses:
+        "200":
+          description: 纯文本 "1"/"-1"
+          content:
+            text/plain:
+              examples:
+                all-exist:
+                  value: "1"
+                any-missing:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2EquipMobileTask.mvc:
+    post:
+      operationId: equip.go2EquipMobileTask
+      tags:
+        - equip-flow
+      summary: 移动端提交/完成设施维护任务（submit 真写；finish 挂起）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:1690
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - operating
+                - equipTaskId
+                - equipPlanId
+                - taskId
+              properties:
+                operating:
+                  type: string
+                  description: submit 或 finish
+                equipTaskId:
+                  type: string
+                equipPlanId:
+                  type: string
+                taskId:
+                  type: string
+                taskStatus:
+                  type: string
+                finishRatie:
+                  type: string
+                notFinishRatie:
+                  type: string
+      responses:
+        "200":
+          description: "{result:success|fail,message}"
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                submit-ok:
+                  value:
+                    result: success
+                    message: 提交设施维护任务信息成功！
+                param-error:
+                  value:
+                    result: fail
+                    message: 操作设施维护信息失败！传入参数错误
+                finish-suspended:
+                  value:
+                    result: fail
+                    message: 操作设施维护信息失败！该任务不属于你办理或传入TaskId值不正确！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2AddEquipPlan.mvc:
+    post:
+      operationId: equip.go2AddEquipPlan
+      tags:
+        - equip-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:473
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                planMan:
+                  type: string
+                planMonth:
+                  type: string
+                  description: 月份序号 1..12
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                equipContent:
+                  type: string
+                  description: 养护设施
+                equipCount:
+                  type: string
+                  description: 设施数量
+                equipArea:
+                  type: string
+                  description: 养护区域
+                equipLine:
+                  type: string
+                  description: 养护线路
+                dealCondition:
+                  type: string
+                  description: 执行情况
+                mapScope:
+                  type: string
+                  description: 地图选点 JSON（可空）
+                equipPlanId:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2SubmitEquipPlan.mvc:
+    post:
+      operationId: equip.go2SubmitEquipPlan
+      tags:
+        - equip-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:584
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanIdTaskIdJson
+              properties:
+                equipPlanIdTaskIdJson:
+                  type: string
+                  description: JSON 数组 [{equipPlanId,taskId}]
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2deleteEquipPlan.mvc:
+    post:
+      operationId: equip.go2deleteEquipPlan
+      tags:
+        - equip-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:643
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanIdTaskIdJson
+              properties:
+                equipPlanIdTaskIdJson:
+                  type: string
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2generateEquipTask.mvc:
+    post:
+      operationId: equip.go2generateEquipTask
+      tags:
+        - equip-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:700
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanId
+                - taskId
+              properties:
+                equipPlanId:
+                  type: string
+                taskId:
+                  type: string
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2ApprovalEquipPlan.mvc:
+    post:
+      operationId: equip.go2ApprovalEquipPlan
+      tags:
+        - equip-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:857
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanIdTaskIdJson
+                - isSubmit
+              properties:
+                equipPlanIdTaskIdJson:
+                  type: string
+                isSubmit:
+                  type: string
+                approveReason:
+                  type: string
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/go2EquipTaskAllot.mvc:
+    post:
+      operationId: equip.go2EquipTaskAllot
+      tags:
+        - equip-flow
+      summary: 设施维护任务分配（挂起 pending-bpm-adapter）
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:1026
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - equipPlanIdEquipTaskIdGzlTaskIdJson
+                - equipManId
+              properties:
+                equipPlanIdEquipTaskIdGzlTaskIdJson:
+                  type: string
+                equipManId:
+                  type: string
+      responses:
+        "200":
+          description: "{result:fail,message}"
+          content:
+            application/json:
+              examples:
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/report.mvc:
+    get:
+      operationId: equip.report
+      tags:
+        - equip-report
+      summary: 设施维护上报列表（分页，A2 新增 JSON 出口）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/equip/EquipController.java:1102-1147
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group 的主键）。可空；不传=不筛
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          description: 执行人 ID（sys_user 的主键，**不是姓名**）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data，data 内含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            userId:
+                              type: string
+                            userName:
+                              type: string
+                              description: 登录名（sys_user.USERNAME）
+                            realName:
+                              type: string
+                              description: 真实姓名（sys_user.REALNAME）
+                            mobile:
+                              type: string
+                              nullable: true
+                            deptName:
+                              type: string
+                              nullable: true
+                              description: 真实部门名（sys_group.GROUPNAME）；关联不上为 null
+                            planMonth:
+                              type: integer
+                            totalTasks:
+                              type: integer
+                            finishedTasks:
+                              type: integer
+                            unfinishedTasks:
+                              type: integer
+                            planFinishRate:
+                              type: integer
+                              description: 完成率 0-100 整数
+                            lineSummary:
+                              type: object
+                              description: 设施维护线路的点位汇总
+                              properties:
+                                total:
+                                  type: integer
+                                  description: 线路总点数
+                                finished:
+                                  type: integer
+                                  description: 已签到点数
+                                unfinished:
+                                  type: integer
+                            lines:
+                              type: array
+                              description: 设施维护线路明细
+                              items:
+                                type: object
+                                properties:
+                                  lineName:
+                                    type: string
+                                    nullable: true
+                                    description: 设施维护线路名
+                                  donePoints:
+                                    type: integer
+                                    description: 已维护点
+                                  undonePoints:
+                                    type: integer
+                                    description: 未维护点
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                        format: int64
+                      pages:
+                        type: integer
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - userId: 98806ec8-07c7-4b0a-8913-261cec2c7fd2
+                          userName: zhangsan
+                          realName: 张三
+                          mobile: "13800000000"
+                          deptName: 正式用户
+                          planMonth: 9
+                          totalTasks: 4
+                          finishedTasks: 2
+                          unfinishedTasks: 2
+                          planFinishRate: 50
+                          lineSummary:
+                            total: 36
+                            finished: 0
+                            unfinished: 36
+                          lines:
+                            - lineName: 设施线路1
+                              donePoints: 0
+                              undonePoints: 18
+                      pageNo: 1
+                      pageSize: 20
+                      total: 6
+                      pages: 1
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/plan/list:
+    get:
+      operationId: equip.planList
+      tags:
+        - equip-list
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: planMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: isSubmit
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum:
+              - 1
+              - 2
+              - 3
+              - 4
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/EquipCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/EquipPageEnvelope"
+                          - type: object
+                            properties:
+                              dataList:
+                                type: array
+                                items:
+                                  $ref: "#/components/schemas/EquipPlanListItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          planMan: cs3
+                          planMonth: 9
+                          planBeginTimeString: "2016-09-01"
+                          planEndTimeString: "2016-09-30"
+                          equipContent: 闸门养护
+                          equipCount: "12"
+                          equipArea: 石景山管网
+                          equipLine: 1号线
+                          mapScope: '{"linearea":"石景山管网","polyline":[]}'
+                          dealCondition: 已审批
+                          approveReason: null
+                          isSubmit: 3
+                          generateTaskStatus: 1
+                          processId: 8f2a1c30-6b21-11e6-89bf-a0369f96b1e6
+                          flowTaskId: a89d9193-6806-11e6-89bf-a0369f96b1e6
+                          equipPlanCreateTime: "2016-08-25 10:12:00"
+                      pageNo: 1
+                      pageSize: 10
+                      total: 28
+                      pages: 3
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 10
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/approve/list:
+    get:
+      operationId: equip.approveList
+      tags:
+        - equip-list
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: planMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - "3": null
+          name: isSubmit
+          in: query
+          required: false
+          4): null
+          schema:
+            type: integer
+            enum:
+              - 1
+              - 2
+              - 3
+              - 4
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封；结构同 equip.planList
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/EquipCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/EquipPageEnvelope"
+                          - type: object
+                            properties:
+                              dataList:
+                                type: array
+                                items:
+                                  $ref: "#/components/schemas/EquipPlanListItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - equipPlanId: 3b0f6d21-9c4e-4c1a-9a1b-2f6f0a7c1d55
+                          planMan: wangbo1
+                          planMonth: 8
+                          planBeginTimeString: "2016-08-01"
+                          planEndTimeString: "2016-08-31"
+                          equipContent: 阀门井
+                          equipCount: "6"
+                          equipArea: 八角
+                          equipLine: null
+                          mapScope: null
+                          dealCondition: 已审批
+                          approveReason: 同意
+                          isSubmit: 2
+                          generateTaskStatus: 0
+                          processId: 5c1e7a90-6b21-11e6-89bf-a0369f96b1e6
+                          flowTaskId: b73f2c11-6806-11e6-89bf-a0369f96b1e6
+                          equipPlanCreateTime: "2016-07-28 09:02:11"
+                      pageNo: 1
+                      pageSize: 10
+                      total: 12
+                      pages: 2
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 10
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/task/list:
+    get:
+      operationId: equip.taskList
+      tags:
+        - equip-list
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: equipMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: taskStatus
+          in: query
+          required: false
+          description: 任务状态字典中文值（未分配/未执行/已执行/已完成/未完成）
+          schema:
+            type: string
+        - name: isSend
+          in: query
+          required: false
+          description: 是否分配 1/0
+          schema:
+            type: integer
+            enum:
+              - 0
+              - 1
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/EquipCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/EquipPageEnvelope"
+                          - type: object
+                            properties:
+                              dataList:
+                                type: array
+                                items:
+                                  $ref: "#/components/schemas/EquipTaskListItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - equipTaskId: 7df41961-0f32-4e50-a6d2-8f6d10719a31
+                          equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          code: "20160831164043"
+                          planMan: cs3
+                          equipMan: 张鹏
+                          equipManAccount: zhangpeng
+                          planMonth: 9
+                          planBeginTimeString: "2016-08-31"
+                          planEndTimeString: "2016-09-10"
+                          equipContent: 闸门养护
+                          equipCount: "12"
+                          equipArea: 石景山管网
+                          equipLine: null
+                          mapScope: null
+                          planDealCondition: 已执行
+                          isSend: 1
+                          taskStatus: 已执行
+                          finishRatie: 38.42%
+                          notFinishRatie: 61.58%
+                          undoneReason: ""
+                          createTime: "2016-08-31 16:40:43"
+                          allotTime: "2016-08-31 16:41:02"
+                          finishTime: null
+                          flowTaskId: c1a4b7d2-6806-11e6-89bf-a0369f96b1e6
+                      pageNo: 1
+                      pageSize: 10
+                      total: 27
+                      pages: 3
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 10
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/groups:
+    get:
+      operationId: equip.groups
+      tags:
+        - equip-org
+      summary: 设施维护班组下拉（任务分配的「闸门班」，裸数组）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java（0.1.0-equip4 登记既有出口）
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 裸数组（与 getUserListByDeptId 同口径）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    groupId:
+                      type: string
+                    groupName:
+                      type: string
+              examples:
+                success:
+                  value:
+                    - groupId: 4a1f6c80-2a3e-4c0f-9a1b-7f0a5c1d2e33
+                      groupName: 闸门班
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/plans/{id}/tasks:
+    get:
+      operationId: equip.planTasks
+      tags:
+        - equip-list
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 统一信封；data 含 equipPlanId 与 dataList；无任务单返回空数组而非 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/EquipCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          equipPlanId:
+                            type: string
+                          dataList:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/EquipTaskListItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      dataList:
+                        - equipTaskId: 7df41961-0f32-4e50-a6d2-8f6d10719a31
+                          equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          planMan: cs3
+                          equipMan: null
+                          planMonth: 9
+                          planDealCondition: 已审批
+                          isSend: 0
+                          taskStatus: 未分配
+                          finishRatie: null
+                          flowTaskId: c1a4b7d2-6806-11e6-89bf-a0369f96b1e6
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      equipPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      dataList: []
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/report/events:
+    get:
+      operationId: equip.reportEvents
+      tags:
+        - equip-report
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          description: 上报人 ID（sys_user.ID，**不是姓名**）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data，data 内含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/EquipCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/EquipPageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - eventId: 0ebe738b000000c0
+                          eventTime: "2016-07-22 02:36:17.807"
+                          eventAddr: 康乐路与人民路交叉口
+                          eventDes: 路面漏水
+                          reportTime: "2016-07-22 02:36:17.807"
+                          userId: 98806ec8-07c7-4b0a-8913-261cec2c7fd2
+                          userName: zhangpeng
+                          equipPlanId: null
+                          planLink: unavailable
+                      pageNo: 1
+                      pageSize: 20
+                      total: 123
+                      pages: 7
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/equip/report/export:
+    get:
+      operationId: equip.reportExport
+      tags:
+        - equip-report
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: equip-service/src/main/java/community/equip/web/EquipController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group 主键）。可空；不传=不筛
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          description: 执行人 ID（sys_user.ID）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: xlsx 工作簿二进制流；文件名见 Content-Disposition 的 filename*
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+              examples:
+                xlsx:
+                  summary: 最小 xlsx 工作簿（ZIP 容器，非文本，此处只标形状）
+                  value: (binary) PK\x03\x04…（xlsx：xl/workbook.xml + xl/worksheets/sheet1.xml）
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+components:
+  schemas:
+    EquipCodeEnvelope:
+      type: object
+      description: 列表与分页类接口的 {code,msg,data} 包络；401 也复用此形状（code=1）。 与 leak 域 LeakCodeEnvelope 同形，各自声明不跨契约 $ref
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+          description: 0 成功 / 1 失败
+        msg:
+          type: string
+        data:
+          type: object
+          nullable: true
+    EquipPageEnvelope:
+      type: object
+      description: 分页响应的固定五字段（与 leak 域同形）
+      properties:
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+        dataList:
+          type: array
+          items:
+            type: object
+    EquipPlanListItem:
+      type: object
+      properties:
+        equipPlanId:
+          type: string
+        planMan:
+          type: string
+          nullable: true
+        planMonth:
+          type: integer
+          nullable: true
+          description: 1..12 月份序号
+        planBeginTimeString:
+          type: string
+          nullable: true
+          description: yyyy-MM-dd（date_format 出串，不带时分秒）
+        planEndTimeString:
+          type: string
+          nullable: true
+        equipContent:
+          type: string
+          nullable: true
+          description: 养护设施
+        equipCount:
+          type: string
+          nullable: true
+          description: 设施数量（库里 varchar，原样返回不做数值化）
+        equipArea:
+          type: string
+          nullable: true
+          description: 养护区域
+        equipLine:
+          type: string
+          nullable: true
+          description: 养护线路
+        mapScope:
+          type: string
+          nullable: true
+        dealCondition:
+          type: string
+          nullable: true
+        approveReason:
+          type: string
+          nullable: true
+        isSubmit:
+          type: integer
+          nullable: true
+        generateTaskStatus:
+          type: integer
+          nullable: true
+          description: 0 未生成/1 可生成/2 已生成
+        processId:
+          type: string
+          nullable: true
+        flowTaskId:
+          type: string
+          nullable: true
+        equipPlanCreateTime:
+          type: string
+          nullable: true
+    EquipTaskListItem:
+      type: object
+      properties:
+        equipTaskId:
+          type: string
+        equipPlanId:
+          type: string
+          nullable: true
+        code:
+          type: string
+          nullable: true
+        planMan:
+          type: string
+          nullable: true
+        equipMan:
+          type: string
+          nullable: true
+          description: 设施维护人员 sys_user.REALNAME
+        equipManAccount:
+          type: string
+          nullable: true
+          description: sys_user.USERNAME
+        planMonth:
+          type: integer
+          nullable: true
+        planBeginTimeString:
+          type: string
+          nullable: true
+        planEndTimeString:
+          type: string
+          nullable: true
+        equipContent:
+          type: string
+          nullable: true
+        equipCount:
+          type: string
+          nullable: true
+        equipArea:
+          type: string
+          nullable: true
+        equipLine:
+          type: string
+          nullable: true
+        mapScope:
+          type: string
+          nullable: true
+        planDealCondition:
+          type: string
+          nullable: true
+        isSend:
+          type: integer
+          nullable: true
+        taskStatus:
+          type: string
+          nullable: true
+          description: 字典中文值，不做枚举映射
+        finishRatie:
+          type: string
+          nullable: true
+        notFinishRatie:
+          type: string
+          nullable: true
+        undoneReason:
+          type: string
+          nullable: true
+          description: 未完成原因
+        createTime:
+          type: string
+          nullable: true
+        allotTime:
+          type: string
+          nullable: true
+        finishTime:
+          type: string
+          nullable: true
+        flowTaskId:
+          type: string
+          nullable: true

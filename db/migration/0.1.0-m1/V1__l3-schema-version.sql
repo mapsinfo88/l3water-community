@@ -1,0 +1,9 @@
+CREATE TABLE `l3_schema_version` (
+  `VERSION` VARCHAR(64) NOT NULL COMMENT '平台发布 ID',
+  `SCRIPT` VARCHAR(255) NOT NULL COMMENT '迁移脚本相对路径',
+  `CHECKSUM` CHAR(64) NOT NULL COMMENT '脚本 SHA-256 小写十六进制',
+  `APPLIED_AT` DATETIME NOT NULL COMMENT '迁移执行完成时间',
+  PRIMARY KEY (`VERSION`, `SCRIPT`),
+  KEY `idx_schema_version_applied_at` (`APPLIED_AT`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='L3 数据库迁移版本台账';

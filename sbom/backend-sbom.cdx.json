@@ -1,0 +1,4574 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:2a93c44d-dccf-5b4f-a62d-48a6b086bd34",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "l3water@0.1.0-m0",
+      "name": "l3water",
+      "version": "0.1.0-m0"
+    },
+    "properties": [
+      {
+        "name": "l3:inputSha256",
+        "value": "backend-dependency-tree.txt=58d16f27549867ec2d18151305100397ec6a8f7c0d8d9e0fa469e83145bb6d2c"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/ch.qos.logback/logback-classic@1.4.14",
+      "group": "ch.qos.logback",
+      "name": "logback-classic",
+      "version": "1.4.14",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "EPL-1.0 OR LGPL-2.1-only"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License - v 1.0 AND GNU Lesser General Public License"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8e832f7263ca606ae36dabb2d8b24c2f43d82cf634e81dad9d1640fa6ee3c596"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/ch.qos.logback/logback-core@1.4.14",
+      "group": "ch.qos.logback",
+      "name": "logback-core",
+      "version": "1.4.14",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "EPL-1.0 OR LGPL-2.1-only"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License - v 1.0 AND GNU Lesser General Public License"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f8c2f05f42530b1852739507c1792f0080167850ed8f396444c6913d6617a293"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml/classmate@1.6.0",
+      "group": "com.fasterxml",
+      "name": "classmate",
+      "version": "1.6.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d2fcbd956837a57a1c600dda118d5634136cbd673f30852251e4f0de28fd4ebf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.15.4",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-annotations",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f204ebbd552614a22b8531ffe350d47f8fd42c45bb60517c07974dc27a5a1dd3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-core@2.15.4",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-core",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8dc9210dd285db366f45f518dd1e6a9ccfeb0f1a8e184a899fe96d29edf1fd94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.core/jackson-databind@2.15.4",
+      "group": "com.fasterxml.jackson.core",
+      "name": "jackson-databind",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0f99ff7719eef3ee85608b3dee6ecf3c698003fe9d6e34eabbfabccdc9b5ac2c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.datatype/jackson-datatype-jdk8@2.15.4",
+      "group": "com.fasterxml.jackson.datatype",
+      "name": "jackson-datatype-jdk8",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3efb9d55b62f50e64b11fe00625800285fef8781736b80bd206677fb56040aac"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.datatype/jackson-datatype-jsr310@2.15.4",
+      "group": "com.fasterxml.jackson.datatype",
+      "name": "jackson-datatype-jsr310",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "472498cbba2726012ff82f86fc8feef9593663bda1a695a17db804a63fa733ff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.fasterxml.jackson.module/jackson-module-parameter-names@2.15.4",
+      "group": "com.fasterxml.jackson.module",
+      "name": "jackson-module-parameter-names",
+      "version": "2.15.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a620ee11f89deae6e2ce6cd5a64d9f2d1480bf08b45ec2f0730bddf9177f37fc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.google.protobuf/protobuf-java@3.6.1",
+      "group": "com.google.protobuf",
+      "name": "protobuf-java",
+      "version": "3.6.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "runtime,test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "3-Clause BSD License"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fb66d913ff0578553b2e28a3338cbbbe2657e6cfe0e98d939f23aea219daf508"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.h2database/h2@2.2.224",
+      "group": "com.h2database",
+      "name": "h2",
+      "version": "2.2.224",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "MPL-2.0 OR EPL-1.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:dispatch-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MPL 2.0 AND EPL 1.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b9d8f19358ada82a4f6eb5b174c6cfe320a375b5a9cb5a4fe456d623e6e55497"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.jayway.jsonpath/json-path@2.9.0",
+      "group": "com.jayway.jsonpath",
+      "name": "json-path",
+      "version": "2.9.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "11a9ee6f88bb31f1450108d1cf6441377dec84aca075eb6bb2343be157575bea"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.vaadin.external.google/android-json@0.0.20131108.vaadin1",
+      "group": "com.vaadin.external.google",
+      "name": "android-json",
+      "version": "0.0.20131108.vaadin1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dfb7bae2f404cfe0b72b4d23944698cb716b7665171812a0a4d0f5926c0fac79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/com.zaxxer/HikariCP@5.0.1",
+      "group": "com.zaxxer",
+      "name": "HikariCP",
+      "version": "5.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "26d492397e6775b4296737a8919bf04047afe5827fdd2c08b4557595436b3a2b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.micrometer/micrometer-commons@1.12.13",
+      "group": "io.micrometer",
+      "name": "micrometer-commons",
+      "version": "1.12.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f0b302ccbcc70a497042dee26ea70304580735b5b4c6ba61cc6a5876ce507ade"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.micrometer/micrometer-core@1.12.13",
+      "group": "io.micrometer",
+      "name": "micrometer-core",
+      "version": "1.12.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3ccd9a4614481ecf6c9c80492fb595b00d8fa862bfb7aaf769f47c6c9ede04c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.micrometer/micrometer-jakarta9@1.12.13",
+      "group": "io.micrometer",
+      "name": "micrometer-jakarta9",
+      "version": "1.12.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d76822289a3d80e179236c5d007107ab502bf32f1335a7ae8728efa355d9d831"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.micrometer/micrometer-observation@1.12.13",
+      "group": "io.micrometer",
+      "name": "micrometer-observation",
+      "version": "1.12.13",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "09d241ee6c19305503a0f4960618cf831a9594169a508a9a99559065df9112b4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-buffer@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-buffer",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4a7b331d3770c566ab70eb02a0d1feed63b95cf6e4d68c8fe778c4c9de2d116d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-codec@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-codec",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cd189afb70ec6eacfcdfdd3a5f472b4e705a5c91d5bd3ef0386421f2ae15ec77"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-codec-dns@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-codec-dns",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "23dd6806bcc326855f13e69838c6411d0490e6b1aeb12e217a19a3dd6ad3f10d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-codec-http@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-codec-http",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e6dbe971c59373bbae9802021c63b9bc1d8800fead382863d67e79e79b023166"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-codec-http2@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-codec-http2",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cbed9829a5d582e91e314e209edce9a0c2eb369f23bb4fb74a5bc8b7990222c2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-codec-socks@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-codec-socks",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e9b1cc744dc6195894450b1fd4d271a821ab167fe21ae3c459b27cdadc70e81f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-common@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-common",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "39f1b5a2aaa4eab5d036dfd0486e35a4276df412e092d36b2d88b494705a134d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-handler@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-handler",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5972028cc863b74927ce0d11fb8d58f65da2560bef5602fe8ce8903bd306ca07"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-handler-proxy@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-handler-proxy",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "807e67cfb17136927d11db42df62031169d1fa0883e13f254906994c84ffbe87"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-resolver@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-resolver",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7b3455d14f59828765a00573bc3967dc59379e874bd62a67eb1926d6512109d1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-resolver-dns@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-resolver-dns",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4aca31593e5896c64ab7e041bbc6c0d851bd9634ec3a4354208141a35576619f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-resolver-dns-classes-macos@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-resolver-dns-classes-macos",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5fbac6346b3fc2fbdce7f7f24bb96a1b3190aa14d50021303a0a4437f3d373bc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-resolver-dns-native-macos@4.1.115.Final?classifier=osx-x86_64",
+      "group": "io.netty",
+      "name": "netty-resolver-dns-native-macos",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "849d362370a74e14990a1a7cbcfd9fdbb2e1dbefc64a49d11fac34d8db36b859"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-transport@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-transport",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c3d71faaa736ffd2c9260ab0b498024b814c39c7d764bea8113fa98de6e2bdd2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-transport-classes-epoll@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-transport-classes-epoll",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "40aa67b4463cca0ab346e393c87f6c37e8954d18ec8b78567d95b55aa1f2b3aa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-transport-native-epoll@4.1.115.Final?classifier=linux-x86_64",
+      "group": "io.netty",
+      "name": "netty-transport-native-epoll",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f0ffa992e676025e2202643b3be490f595c19ca8f91031b7fde502e7874c2b55"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.netty/netty-transport-native-unix-common@4.1.115.Final",
+      "group": "io.netty",
+      "name": "netty-transport-native-unix-common",
+      "version": "4.1.115.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4b03e716272657c296b0204b57c140b2b2ca96b1a746c92da41f595892ec6d88"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.projectreactor/reactor-core@3.6.12",
+      "group": "io.projectreactor",
+      "name": "reactor-core",
+      "version": "3.6.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a032f1151ab88151743c1ee561535a0f70cca1ecbb1e6a50a2cf171e926ceaf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.projectreactor.addons/reactor-extra@3.5.2",
+      "group": "io.projectreactor.addons",
+      "name": "reactor-extra",
+      "version": "3.5.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd7e29402ba501b30e7bca6ee09b3a6a91d6666a4f3a730bb3858e80b6979ff4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.projectreactor.netty/reactor-netty-core@1.1.24",
+      "group": "io.projectreactor.netty",
+      "name": "reactor-netty-core",
+      "version": "1.1.24",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e796c2e2acd3e30678d74a80f92788e8ee50877fb535e70d6c8c7b5f98227071"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/io.projectreactor.netty/reactor-netty-http@1.1.24",
+      "group": "io.projectreactor.netty",
+      "name": "reactor-netty-http",
+      "version": "1.1.24",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b4234625540ceb0b5a8a28300068b33e3cf51f5bd9c62896b006ce1cf62533de"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/jakarta.activation/jakarta.activation-api@2.1.3",
+      "group": "jakarta.activation",
+      "name": "jakarta.activation-api",
+      "version": "2.1.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EDL-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "EDL 1.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "01b176d718a169263e78290691fc479977186bcc6b333487325084d6586f4627"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/jakarta.annotation/jakarta.annotation-api@2.1.1",
+      "group": "jakarta.annotation",
+      "name": "jakarta.annotation-api",
+      "version": "2.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "EPL 2.0 AND GPL2 w/ CPE"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5f65fdaf424eee2b55e1d882ba9bb376be93fb09b37b808be6e22e8851c909fe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/jakarta.validation/jakarta.validation-api@3.0.2",
+      "group": "jakarta.validation",
+      "name": "jakarta.validation-api",
+      "version": "3.0.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "291c25e6910cc6a7ebd96d4c6baebf6d7c37676c5482c2d96146e901b62c1fc9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/jakarta.xml.bind/jakarta.xml.bind-api@4.0.2",
+      "group": "jakarta.xml.bind",
+      "name": "jakarta.xml.bind-api",
+      "version": "4.0.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EDL-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Distribution License - v 1.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d6bcfe47763e85047acf7c398336dc84ff85ebcad0a7cb6f3b9d3e981245406"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/mysql/mysql-connector-java@8.0.20",
+      "group": "mysql",
+      "name": "mysql-connector-java",
+      "version": "8.0.20",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only WITH Universal-FOSS-exception-1.0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "runtime,test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:licenseNotice",
+          "value": "licenses/mysql-connector-java-8.0.20-LICENSE.txt"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "56a42553b516660ae0bcd08f7f4f5f375294afbd62200d6c0c88a8c61c668ede"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/net.bytebuddy/byte-buddy@1.14.19",
+      "group": "net.bytebuddy",
+      "name": "byte-buddy",
+      "version": "1.14.19",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8415a44d841b2cdecdf5d73a05c29a8cf92dc2b60fca7ff7b3f21cd431b5a4ec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/net.bytebuddy/byte-buddy-agent@1.14.19",
+      "group": "net.bytebuddy",
+      "name": "byte-buddy-agent",
+      "version": "1.14.19",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9f33867a61e7261af0fe4b78e8d8434284b577295978524d1681e5bfbcfde84d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/net.minidev/accessors-smart@2.5.1",
+      "group": "net.minidev",
+      "name": "accessors-smart",
+      "version": "2.5.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2796ae857d0c7be4bc3580daa4d3828d555212355f4c83d38dd0af0742b3c812"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/net.minidev/json-smart@2.5.1",
+      "group": "net.minidev",
+      "name": "json-smart",
+      "version": "2.5.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "86c0c189581b79b57b0719f443a724e9f628ffbb9eef645cf79194f5973a1001"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.commons/commons-collections4@4.1",
+      "group": "org.apache.commons",
+      "name": "commons-collections4",
+      "version": "4.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:dispatch-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1fe8b5968b57d8465425357ed2d9dc695504518bed2df5b565c4b8e68c1c8a5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.logging.log4j/log4j-api@2.21.1",
+      "group": "org.apache.logging.log4j",
+      "name": "log4j-api",
+      "version": "2.21.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1db48e180881bef1deb502022006a025a248d8f6a26186789b0c7ce487c602d6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.logging.log4j/log4j-to-slf4j@2.21.1",
+      "group": "org.apache.logging.log4j",
+      "name": "log4j-to-slf4j",
+      "version": "2.21.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "de143c565ba78b0f2c0be58f132c7aec75e6e1a10845ebda5a4f17c2a35d9990"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.poi/poi@3.16",
+      "group": "org.apache.poi",
+      "name": "poi",
+      "version": "3.16",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:dispatch-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc5d9ab5a954661eee031b817e411831bf2d79e7444525e46e1d7f4c9426d341"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-core@10.1.33",
+      "group": "org.apache.tomcat.embed",
+      "name": "tomcat-embed-core",
+      "version": "10.1.33",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "66af498c219b95ff611545ab7963a88d97bcedc04c384a07e2312c4b96dab3c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-el@10.1.33",
+      "group": "org.apache.tomcat.embed",
+      "name": "tomcat-embed-el",
+      "version": "10.1.33",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9b32f9a3dd12c894a0b42aa71bada4a039f8245bc1fbf6f43a9191a4d87366c9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apache.tomcat.embed/tomcat-embed-websocket@10.1.33",
+      "group": "org.apache.tomcat.embed",
+      "name": "tomcat-embed-websocket",
+      "version": "10.1.33",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c1227aab6b83884fc3426827206aac243a4983a1dc1c5125091ccd539b4ec84d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.apiguardian/apiguardian-api@1.1.2",
+      "group": "org.apiguardian",
+      "name": "apiguardian-api",
+      "version": "1.1.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.assertj/assertj-core@3.24.2",
+      "group": "org.assertj",
+      "name": "assertj-core",
+      "version": "3.24.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "df3d0b348f1fe806bdddcb10fa4ae63c6679e9888d4bc7055f09848517976aa3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.awaitility/awaitility@4.2.2",
+      "group": "org.awaitility",
+      "name": "awaitility",
+      "version": "4.2.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e831fee30ed401e2208f1bd5a0ef9add538d9cb1103c0e43216691b647bde9c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.78",
+      "group": "org.bouncycastle",
+      "name": "bcprov-jdk18on",
+      "version": "1.78",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Bouncy Castle Licence"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1bf721b09758b3f55f2a5c875b6178ec6c41dddad854b0dead4b27a236f1943a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.hamcrest/hamcrest@2.2",
+      "group": "org.hamcrest",
+      "name": "hamcrest",
+      "version": "2.2",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "BSD License 3"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5e62846a89f05cd78cd9c1a553f340d002458380c320455dd1f8fc5497a8a1c1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.hdrhistogram/HdrHistogram@2.1.12",
+      "group": "org.hdrhistogram",
+      "name": "HdrHistogram",
+      "version": "2.1.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "CC0-1.0 OR BSD-2-Clause"
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "runtime"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Public Domain, per Creative Commons CC0 AND BSD-2-Clause"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9b47fbae444feaac4b7e04f0ea294569e4bc282bc69d8c2ce2ac3f23577281e2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.hibernate.validator/hibernate-validator@8.0.1.Final",
+      "group": "org.hibernate.validator",
+      "name": "hibernate-validator",
+      "version": "8.0.1.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8c1244a498231091fe723d9666a93444ee9f93607245c6b29829dc5fe57a335c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.jboss.logging/jboss-logging@3.5.3.Final",
+      "group": "org.jboss.logging",
+      "name": "jboss-logging",
+      "version": "3.5.3.Final",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7b119460de174195aca412dfed52ca0bbef0ece26c2d74301b6172cfadf4ff59"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter@5.10.5",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter",
+      "version": "5.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "308c6f9796a17ebe3b5cc7dbdff7b45d916076a40a6fbd6fa53cddcb306f335a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-api@5.10.5",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-api",
+      "version": "5.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "42251c2f1c29658c156ca0f3d9670588a051e9b6dd04f52a82de19ea32343e4c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-engine@5.10.5",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-engine",
+      "version": "5.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "11af62d3b0806b5de4550b1ec384e9b97b08757c468fcbdcb8d56d88e7e18470"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.jupiter/junit-jupiter-params@5.10.5",
+      "group": "org.junit.jupiter",
+      "name": "junit-jupiter-params",
+      "version": "5.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9f00bf572c3e7f196091234e08e21d32facc47ad2a446bf444dc2720334baaf4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.platform/junit-platform-commons@1.10.5",
+      "group": "org.junit.platform",
+      "name": "junit-platform-commons",
+      "version": "1.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "abdaeaaf4cebd121ab9a7498ed7861693d2bb0ac5976b26c0060a308922ef49d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.junit.platform/junit-platform-engine@1.10.5",
+      "group": "org.junit.platform",
+      "name": "junit-platform-engine",
+      "version": "1.10.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "EPL-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Eclipse Public License v2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bfd71f57dffefee94e3f0cfd553be5e5dd7b8f9f273aba2515075e28b8c8e76a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.latencyutils/LatencyUtils@2.0.3",
+      "group": "org.latencyutils",
+      "name": "LatencyUtils",
+      "version": "2.0.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "CC0-1.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "runtime"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Public Domain, per Creative Commons CC0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a32a9ffa06b2f4e01c5360f8f9df7bc5d9454a5d373cd8f361347fa5a57165ec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.mockito/mockito-core@5.7.0",
+      "group": "org.mockito",
+      "name": "mockito-core",
+      "version": "5.7.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MIT"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dbad5e746654910a11a59ecb4d01e38461f3e5d16161689dc2588d5554432521"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.mockito/mockito-junit-jupiter@5.7.0",
+      "group": "org.mockito",
+      "name": "mockito-junit-jupiter",
+      "version": "5.7.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MIT"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e2416a260c3a45ba77d674cfe27d49428e57efe21a7b2ddeae733ebb5c5d85bf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.objenesis/objenesis@3.3",
+      "group": "org.objenesis",
+      "name": "objenesis",
+      "version": "3.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "02dfd0b0439a5591e35b708ed2f5474eb0948f53abf74637e959b8e4ef69bfeb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.opentest4j/opentest4j@1.3.0",
+      "group": "org.opentest4j",
+      "name": "opentest4j",
+      "version": "1.3.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-connector,com.l3water:l3-core-domain,com.l3water:l3-metadata,com.l3water:l3-security,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.ow2.asm/asm@9.6",
+      "group": "org.ow2.asm",
+      "name": "asm",
+      "version": "9.6",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "BSD-3-Clause"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c6fac2424db3d4a853b669f4e3d1d9c3c552235e19a319673f887083c2303a1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.reactivestreams/reactive-streams@1.0.4",
+      "group": "org.reactivestreams",
+      "name": "reactive-streams",
+      "version": "1.0.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT-0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MIT-0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.skyscreamer/jsonassert@1.5.3",
+      "group": "org.skyscreamer",
+      "name": "jsonassert",
+      "version": "1.5.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "719095c07d4203961320da593441d8b3b643c18eb1d81aa98ea933bb7eb351ba"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.slf4j/jul-to-slf4j@2.0.16",
+      "group": "org.slf4j",
+      "name": "jul-to-slf4j",
+      "version": "2.0.16",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MIT License"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0f2ec396ea29c9a440890d1f09fdb82fdd574b47b298435764235451c193861d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.slf4j/slf4j-api@2.0.16",
+      "group": "org.slf4j",
+      "name": "slf4j-api",
+      "version": "2.0.16",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "MIT License"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a12578dde1ba00bd9b816d388a0b879928d00bab3c83c240f7013bf4196c579a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-aop@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-aop",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5158126886d6963ca37c6b3e4d4f850cd018be778683f7de1639d5929a37b6ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-beans@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-beans",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "72dc41f2bdf4f7044a8510ca51ee2ad7051ccc0b44f12a11cb2239f2e5d021ed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-context@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-context",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "15b0399c3082f19a9e250b0b681683a19c5b714dfdaab1ebf4a6b185079dc548"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-core@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-core",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "958f5596c6e3170b28cf4e963b54c82dbb6ce3424d5eecca86090652a6c1152e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-expression@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-expression",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b11a304337b9603578d8763f6208955315a1cc484f880ba96b37d1438ff12e53"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-jcl@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-jcl",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "19c569d8b730618a1b3d64feb12bb6a24dd70f5bd1175a77250faf62b3b92f2e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-jdbc@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-jdbc",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c8757a1c75a2e7ae809272abd5474a020c755d2b95eda2bf314bd0580a4f15d0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-test@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-test",
+      "version": "6.1.15",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fafdfa1c8599c4828f6451269288927c974cb1b7ef85e3e1926d6eb663945e45"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-tx@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-tx",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-act,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65b889eccd3cce4c1846d1ba7ef1441d11b156e0fc96d4c0eb7a84966fbab495"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-web@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-web",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b7549f36b86728989aeeb00436cf3685b74898db2ea363bb8c9f9426e048309"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-webflux@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-webflux",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1c2e627f6b7231686785b8f01aa969338311e67a978c5e8a06bb52667232769"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework/spring-webmvc@6.1.15",
+      "group": "org.springframework",
+      "name": "spring-webmvc",
+      "version": "6.1.15",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a3e8556a0d0506637ff44a068588836340ac079463a1f2f313246eb7fdc7b946"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-sysconfig,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "461ccac40704b10ef4220923db09459140bd3de1e584e2e353dc8b46c8c953be"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-actuator@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-actuator",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e1541b7b6e19113f3d3a35e22eb00b028171716d0b4915c22af2b52f64fb6431"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-actuator-autoconfigure@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-actuator-autoconfigure",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eb59769514bff1bc5c29f3546159dcc8d789a34877cc2487aa3dcaad0fa3d49c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-autoconfigure@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-autoconfigure",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0ec3f315ce4a1e2aaada6e002842673feeb8d30d658bdcb8381fcc07ae65661"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ae6432eb220a26fc6a89ec52188981e576c94a678d559b42c4f2ede03d5d8c57"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-actuator@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-actuator",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9dc3eb29d84e26e64cb19537c541b18dad7cb19e48d71841e6aec9df74e2af92"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-jdbc@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-jdbc",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c069e210d33ea1c043ed6ccfe492aaa1965afe1755a1b36ef286849ad4342c87"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-json@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-json",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "48a49d92642b092bfc37ce7640e6cd3144a74593cb102c6b20945e64d6140b9a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-logging@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-logging",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "94aac0c902aa6fdc45af6a41f87c1d680f1f906c9ea9c6e09d8e551c3f9fc9a2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-reactor-netty@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-reactor-netty",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "831aa68ecd2f9d6b95c671730e9a3f078c34947da1023e50f0f3eab7c42e931d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-test@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-test",
+      "version": "3.2.12",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c5b0a33d68e34ffcdf28db4792783c36e6a5107f42c8e3f488de177e6247ba02"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-tomcat@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-tomcat",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dd6e6fe689f383200a9a1376d50840b1d9c3a00a7edafce500636e7e81c598ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-validation@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-validation",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6d83a6f5850ca7ba437432409fe18778ec8547201a96c2ca96fffb4678e68c60"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-web@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-web",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b46ea2bdb39d1506671a1746e7aa7b3ee4856326c62a379069b5ed77bb7409eb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-starter-webflux@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-starter-webflux",
+      "version": "3.2.12",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "30e486ee16da5a2144f8df930ec9b870c4b3e44d31656a4ddeae65d624d8a538"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-test@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-test",
+      "version": "3.2.12",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bad812708ba8f76babb854ef264ac11551f339a634b8ffe35199ba403b6bc199"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.boot/spring-boot-test-autoconfigure@3.2.12",
+      "group": "org.springframework.boot",
+      "name": "spring-boot-test-autoconfigure",
+      "version": "3.2.12",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a971f6cc0625aaeebd0689f0f738eccaf5830e510a733e4aab3b121fe693ade4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.cloud/spring-cloud-commons@4.1.5",
+      "group": "org.springframework.cloud",
+      "name": "spring-cloud-commons",
+      "version": "4.1.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bde13cfdfd49a1f2e76695e58eb0e90201d44c2abb87ef5cd02f39d2179caf0e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.cloud/spring-cloud-context@4.1.5",
+      "group": "org.springframework.cloud",
+      "name": "spring-cloud-context",
+      "version": "4.1.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "50a7cbebe9768728525a8c06e0699e6a57bd55d3245a604c8dc05c12085af09e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.cloud/spring-cloud-gateway-server@4.1.6",
+      "group": "org.springframework.cloud",
+      "name": "spring-cloud-gateway-server",
+      "version": "4.1.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2237727f5e452ca29a0b7df82b2e04ceb7a24edc993b096bf908cd0a6749c4b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.cloud/spring-cloud-starter@4.1.5",
+      "group": "org.springframework.cloud",
+      "name": "spring-cloud-starter",
+      "version": "4.1.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1c8306b2e2909ca87755b4b7d51a0e873f0153de279537ab8844b4e7894b71a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.cloud/spring-cloud-starter-gateway@4.1.6",
+      "group": "org.springframework.cloud",
+      "name": "spring-cloud-starter-gateway",
+      "version": "4.1.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a0bcbd2ea544e0876926ea8eebf6b2d2500c09ae74f03f04ef709dcf01128d2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.security/spring-security-crypto@6.2.8",
+      "group": "org.springframework.security",
+      "name": "spring-security-crypto",
+      "version": "6.2.8",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "747e313848ea654414163f9b08ba544d525404dfb24ce62bad45fb3e9fd5d351"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.springframework.security/spring-security-rsa@1.1.3",
+      "group": "org.springframework.security",
+      "name": "spring-security-rsa",
+      "version": "1.1.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:api-gateway"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3a23083b997438b01d408011c4b27117339c3355ef168422ccc19e5872c7469"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.xmlunit/xmlunit-core@2.9.1",
+      "group": "org.xmlunit",
+      "name": "xmlunit-core",
+      "version": "2.9.1",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "test"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "The Apache Software License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7e70f23d4f75e05f0ee79f0f6b9e13b6cf51d34f36c5fc3a6b839429dde1efef"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:maven/org.yaml/snakeyaml@2.2",
+      "group": "org.yaml",
+      "name": "snakeyaml",
+      "version": "2.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "l3:ecosystem",
+          "value": "maven"
+        },
+        {
+          "name": "l3:mavenScopes",
+          "value": "compile"
+        },
+        {
+          "name": "l3:sourceModules",
+          "value": "com.l3water:alarm-service,com.l3water:api-gateway,com.l3water:auth-portal-service,com.l3water:bpm-adapter-service,com.l3water:dispatch-service,com.l3water:equip-service,com.l3water:file-service,com.l3water:gis-service,com.l3water:kpi-service,com.l3water:l3-connector,com.l3water:l3-metadata,com.l3water:leak-service,com.l3water:mobile-service,com.l3water:monitor-service,com.l3water:routing-service,com.l3water:system-service"
+        },
+        {
+          "name": "l3:declaredLicense",
+          "value": "Apache License, Version 2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1467931448a0817696ae2805b7b8b20bfb082652bf9c4efaed528930dc49389b"
+        }
+      ]
+    }
+  ]
+}

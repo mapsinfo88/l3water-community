@@ -1,0 +1,39 @@
+server:
+  port: 8190
+  servlet:
+    context-path: /vdms
+
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 4096
+spring:
+  application:
+    name: gis-service
+gis:
+  datasource:
+
+    url: ${L3_GIS_DB_URL:}
+    username: ${L3_GIS_DB_USER:}
+    password: ${L3_GIS_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  auth-datasource:
+    url: ${L3_GIS_AUTH_DB_URL:}
+    username: ${L3_GIS_AUTH_DB_USER:}
+    password: ${L3_GIS_AUTH_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  layer:
+
+    cache-ttl-ms: ${L3_GIS_CACHE_TTL_MS:600000}
+l3:
+  jwt:
+    secret: ${L3_JWT_SECRET:}
+  gis:
+    cors:
+      allowed-origins: ${L3_GIS_CORS_ORIGINS:http://localhost:5273,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000,http://l3-web.lan:5273,http://l3-web.lan:5173,http://l3-web.lan:8080,http://l3-web.lan:3000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

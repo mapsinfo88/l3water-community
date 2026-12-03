@@ -1,0 +1,54 @@
+server:
+  port: 8182
+  servlet:
+    context-path: /vdms
+spring:
+  application:
+    name: monitor-service
+
+monitor:
+
+  datasource:
+    url: ${L3_MONITOR_DB_URL:}
+    username: ${L3_MONITOR_DB_USER:}
+    password: ${L3_MONITOR_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  auth-datasource:
+    url: ${L3_MONITOR_AUTH_DB_URL:}
+    username: ${L3_MONITOR_AUTH_DB_USER:}
+    password: ${L3_MONITOR_AUTH_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  yunying:
+    datasource:
+      url: ${L3_MONITOR_YUNYING_DB_URL:}
+      username: ${L3_MONITOR_YUNYING_DB_USER:}
+      password: ${L3_MONITOR_YUNYING_DB_PWD:}
+      driver-class-name: com.mysql.cj.jdbc.Driver
+l3:
+  jwt:
+
+    secret: ${L3_JWT_SECRET:}
+  monitor:
+
+    scada-view: ${L3_MONITOR_SCADA_VIEW:v_scadaDay}
+
+    realtime-view: ${L3_MONITOR_REALTIME_VIEW:v_scada}
+    scada-month-view: ${L3_MONITOR_SCADA_MONTH_VIEW:v_scadaMonth}
+    devices:
+      table: ${L3_MONITOR_DEVICES_TABLE:MonitorDevices}
+    biguser-view: ${L3_MONITOR_BIGUSER_VIEW:v_bigUser}
+    biguser-all-view: ${L3_MONITOR_BIGUSER_ALL_VIEW:v_bigUserAll}
+    alarm-setting-table: ${L3_MONITOR_ALARM_TABLE:AlarmSetting}
+    area:
+
+      roots: ${L3_MONITOR_AREA_ROOTS:dyh_c1,dyh_c2}
+    cors:
+
+      allowed-origins: ${L3_MONITOR_CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a reproducible defect in the community release
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include credentials, tokens, customer data, production connection strings, or private mappings.
+  - type: input
+    id: version
+    attributes:
+      label: Version and commit
+      description: Release version, tag, or full commit SHA
+      validations:
+        required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Java, Maven, Node, pnpm, and database version
+      validations:
+        required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic or demo data only.
+      validations:
+        required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      validations:
+        required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      validations:
+        required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized logs or evidence
+      description: Remove secrets, local absolute paths, and customer identifiers before posting.

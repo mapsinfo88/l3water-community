@@ -1,0 +1,2566 @@
+openapi: 3.0.3
+info:
+  title: routing 域接口契约（巡检）
+  version: 0.1.0-routing9
+  description: routing 域接口契约（巡检）
+servers:
+  - url: /
+tags:
+  - name: routing-plan
+  - name: routing-org
+    description: 人员选择（部门/班组/稽查班，裸数组）
+  - name: routing-flow
+    description: 流程判定与流程推进（判定 verified；推进 pending-bpm-adapter）
+  - name: routing-track
+    description: 巡检轨迹读/写（routing_xy，巡检专有）
+  - name: routing-mobile
+    description: 移动端任务写与任务列表
+  - name: routing-report
+paths:
+  /vdms/routing/getRoutingPlanDetailByPlanId.mvc:
+    get:
+      operationId: routing.getRoutingPlanDetailByPlanId
+      tags:
+        - routing-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:274
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: routingPlanId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸对象（查无为 null）
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                    routingMan: 高嵩
+                    routingType: R_3
+                    planBeginTimeString: "2016-08-01 00:00:00.0"
+                    planEndTimeString: "2016-08-31 00:00:00.0"
+                    dealCondition: 已审批
+                    isSubmit: 3
+                    generateTaskStatus: 2
+                    routingArea: ""
+                    routingLine: ""
+                    mapScope: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2UpdateRoutingPlan.mvc:
+    post:
+      operationId: routing.go2UpdateRoutingPlan
+      tags:
+        - routing-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:296
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - routingPlanId
+              properties:
+                routingPlanId:
+                  type: string
+                routingMan:
+                  type: string
+                routingType:
+                  type: string
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                routingArea:
+                  type: string
+                routingLine:
+                  type: string
+                dealCondition:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本"修改成功"或"修改失败"
+          content:
+            text/plain:
+              examples:
+                成功:
+                  value: 修改成功
+                失败:
+                  value: 修改失败
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getUserListByDeptId.mvc:
+    post:
+      operationId: routing.getUserListByDeptId
+      tags:
+        - routing-org
+      summary: 按部门查人员（裸数组；与 leak/equip 同构补齐，巡检页面选人用）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1256
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - deptId
+              properties:
+                deptId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    - id: u1
+                      realName: 张三
+                      userName: zhangsan
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getRoutingManGroupMemberByGroupId.mvc:
+    post:
+      operationId: routing.getRoutingManGroupMemberByGroupId
+      tags:
+        - routing-org
+      summary: 按班组查成员（裸数组；与 leak/equip 同构补齐）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1603
+      x-l3-note: SQL 同 leak/equip：sys_group_member(MEMBERTYPE='U') → sys_user
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - groupId
+              properties:
+                groupId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    - id: u2
+                      realName: 李四
+                      userName: lisi
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getRoutingMans.mvc:
+    post:
+      operationId: routing.getRoutingMans
+      tags:
+        - routing-org
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:1022
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    - id: u3
+                      realName: 王五
+                      userName: wangwu
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: routing.getJudgmentWorkFlowTaskId
+      tags:
+        - routing-flow
+      summary: 判定工作流任务是否存在（直写纯文本 "1"/"-1"）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:247
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskId
+              properties:
+                taskId:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本 "1"（存在）或 "-1"（不存在/查询异常）
+          content:
+            text/plain:
+              examples:
+                存在:
+                  value: "1"
+                不存在:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getBatchJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: routing.getBatchJudgmentWorkFlowTaskId
+      tags:
+        - routing-flow
+      summary: 批量判定工作流任务（直写纯文本 "1"/"-1"，任一缺失即短路）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:271
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskIdsStr
+              properties:
+                taskIdsStr:
+                  type: string
+                  description: 逗号分隔的 taskId 列表
+      responses:
+        "200":
+          description: 纯文本 "1"（全部存在）或 "-1"（任一缺失）
+          content:
+            text/plain:
+              examples:
+                全在:
+                  value: "1"
+                有缺失:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getRoutingMansXy.mvc:
+    post:
+      operationId: routing.getRoutingMansXy
+      tags:
+        - routing-track
+      summary: 每个巡检员最新一条轨迹（裸数组，巡检专有）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:958
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 裸数组（列名全大写）
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    - ID: 00cf6239-0337-497a-9d22-bd1683cc4fe1
+                      NAME: 高嵩
+                      X: "495404.121"
+                      Y: "319934.1869999999"
+                      TIME: "2016-08-30 13:43:18.0"
+                      ACCOUNT: gaosong
+                      TASK_ID: 2357c6ad-ad74-461b-ae5e-56812a815de4
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getRoutingHistXy.mvc:
+    post:
+      operationId: routing.getRoutingHistXy
+      tags:
+        - routing-track
+      summary: 按账号/任务号/时间段查历史轨迹（裸数组，四个条件均可选）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:978
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                userName:
+                  type: string
+                  description: 对应 routing_xy.ACCOUNT
+                taskId:
+                  type: string
+                date_start:
+                  type: string
+                date_end:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组（列名全大写）
+          content:
+            application/json:
+              examples:
+                命中:
+                  value:
+                    - ID: xy1
+                      NAME: 高嵩
+                      X: "1.0"
+                      Y: "2.0"
+                      TIME: "2016-08-30 13:43:18.0"
+                      ACCOUNT: gaosong
+                      TASK_ID: t1
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/saveRoutingXys.mvc:
+    post:
+      operationId: routing.saveRoutingXys
+      tags:
+        - routing-track
+      summary: 保存巡检轨迹点（真写 routing_xy 批量 insert）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:918
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - routingXys_Json
+              properties:
+                routingXys_Json:
+                  type: string
+                  description: RoutingXy 数组 JSON 串（form 参数，不是 body JSON）
+                  example: '[{"name":"张三","x":"100.0","y":"200.0","time":"2016-08-30 13:43:18","account":"zhangsan","taskId":"t1"}]'
+      responses:
+        "200":
+          description: "{result,message}"
+          content:
+            application/json:
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 保存成功
+                失败:
+                  value:
+                    result: fail
+                    message: 保存失败
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/signIn_routing.mvc:
+    post:
+      operationId: routing.signIn_routing
+      tags:
+        - routing-plan
+      summary: 移动端签到（真写 routingplan.map_Scope）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:879
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - mapScope_Json
+                - routingPlanID
+              properties:
+                mapScope_Json:
+                  type: string
+                  description: 签到范围 JSON 串
+                routingPlanID:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}"
+          content:
+            application/json:
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 签到成功
+                失败:
+                  value:
+                    result: fail
+                    message: 签到失败
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/saveRoutingLine.mvc:
+    post:
+      operationId: routing.saveRoutingLine
+      tags:
+        - routing-plan
+      summary: 调度端绘制巡检路线（写 routingplan.Routing_Line + map_Scope）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: routing-service/src/main/java/community/routing/web/RoutingController.java:225
+      x-l3-note: |-
+        `routingLine` 允许空串（只画线不写描述）；`mapScope_Json` 为空 / `[]` / `{}`
+        一律判失败，不做「清空路线」的隐式语义
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - routingPlanId
+                - mapScope_Json
+              properties:
+                routingPlanId:
+                  type: string
+                routingLine:
+                  type: string
+                  description: 路线文字描述，写 Routing_Line；允许空串
+                  example: 管线 A · 沿青春路巡检至气象局
+                mapScope_Json:
+                  type: string
+                  example: '{"polyline":[{"x":487175.78,"y":306141.71,"hasSignIn":0,"signInTime":""},{"x":487102.4,"y":306208.9,"hasSignIn":0,"signInTime":""}]}'
+      responses:
+        "200":
+          description: "{result,message}"
+          content:
+            application/json:
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 路线保存成功
+                失败:
+                  value:
+                    result: fail
+                    message: 保存路线失败
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/updateAppRoutingTaskById.mvc:
+    post:
+      operationId: routing.updateAppRoutingTaskById
+      tags:
+        - routing-mobile
+      summary: 移动端任务写（submit/start 真写；finish 挂起 bpm-adapter）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:783
+      x-l3-note: 不是 leak/equip 写的字典值"已执行"）；start 只落 task_start_time；finish 要推 Activiti
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - routingTask_Json
+                - operating
+              properties:
+                routingTask_Json:
+                  type: string
+                  description: RoutingTask 对象 JSON 串（只写需要更新的字段）
+                  example: '{"routingTaskId":"T9","routingPlanId":"P1","finishRatie":"80%","notFinishRatie":"20%"}'
+                operating:
+                  type: string
+                  enum:
+                    - submit
+                    - start
+                    - finish
+      responses:
+        "200":
+          description: "{result,message}"
+          content:
+            application/json:
+              examples:
+                submit/start 成功:
+                  value:
+                    result: success
+                    message: 保存成功
+                finish 挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+                参数缺失:
+                  value:
+                    result: fail
+                    message: 传入操作类型失败,请检查!
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2AddRoutingPlan.mvc:
+    post:
+      operationId: routing.go2AddRoutingPlan
+      tags:
+        - routing-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:214
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingMan:
+                  type: string
+                routingType:
+                  type: string
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                routingArea:
+                  type: string
+                routingLine:
+                  type: string
+                operationId:
+                  type: string
+                routingPlanId:
+                  type: string
+                planCreateTimeString:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2SubmitRoutingPlan.mvc:
+    post:
+      operationId: routing.go2SubmitRoutingPlan
+      tags:
+        - routing-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:324
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingPlanIdTaskIdJson:
+                  type: string
+                  description: RoutingPlan 数组 JSON 串（含 routingPlanId/taskId）
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2deleteRoutingPlan.mvc:
+    post:
+      operationId: routing.go2deleteRoutingPlan
+      tags:
+        - routing-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:384
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingPlanIdTaskIdJson:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2generateRoutingTask.mvc:
+    post:
+      operationId: routing.go2generateRoutingTask
+      tags:
+        - routing-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:440
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingPlanId:
+                  type: string
+                taskId:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2ApprovalRoutingPlan.mvc:
+    post:
+      operationId: routing.go2ApprovalRoutingPlan
+      tags:
+        - routing-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:574
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingPlanIdTaskIdJson:
+                  type: string
+                isSubmit:
+                  type: integer
+                approveReason:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/go2RoutingTaskAssign.mvc:
+    post:
+      operationId: routing.go2RoutingTaskAssign
+      tags:
+        - routing-flow
+      summary: 巡检任务分配（挂起 bpm-adapter）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:697
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                routingTaskIdAssignJson:
+                  type: string
+                routingMan:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: "{result,message}（挂起期间恒 fail）"
+          content:
+            application/json:
+              examples:
+                挂起:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/getMobileTasks_xj.mvc:
+    post:
+      operationId: routing.getMobileTasks_xj
+      tags:
+        - routing-mobile
+      summary: 移动端待办巡检任务列表（ 起真查引擎）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:1117
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                userStr:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组；[] 表示当前没有待办；仅引擎不可用时回 {result:fail,message}
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      type: object
+                      properties:
+                        taskId:
+                          type: string
+                        tableName:
+                          type: string
+                        detail:
+                          type: string
+                  - type: object
+                    properties:
+                      result:
+                        type: string
+                      message:
+                        type: string
+              examples:
+                有待办:
+                  value:
+                    - taskId: t-9f2c
+                      tableName: RoutingTask
+                      detail: 高嵩 / R_3 / 1 号线
+                空列表:
+                  value: []
+                引擎不可用:
+                  value:
+                    result: fail
+                    message: 待办查询失败（流程引擎不可用）：连接 8186 超时
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/report/day:
+    get:
+      operationId: routing.getRoutingDayReport
+      tags:
+        - routing-report
+      summary: 巡检日报（按人员+日期返回逐日巡检记录与当日巡检事件）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:1168-1254
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: routingMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$
+      responses:
+        "200":
+          description: code=0 成功；rows/events 可以同时为空数组（当天没人巡检就是合法空态）。 code=1 业务失败（日期格式不合法等），data 为 null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            routingMan:
+                              type: string
+                              description: 巡检人员用户 ID
+                            userName:
+                              type: string
+                              description: 员工编号
+                            realName:
+                              type: string
+                              description: 员工姓名
+                            deptName:
+                              type: string
+                              description: 所属部门
+                            phone:
+                              type: string
+                              description: 手机号
+                            routingDate:
+                              type: string
+                              description: 巡检日期（routing_day_v.routing_date 原样）
+                            routingTime:
+                              type: string
+                            points:
+                              type: array
+                              description: 巡检点，取自 map_Scope JSON 的 polyline，保持原序； 前端按下标渲染 A/B/C…，空数组表示该日无线路点
+                              items:
+                                type: object
+                                properties:
+                                  x:
+                                    type: number
+                                  y:
+                                    type: number
+                                  hasSignIn:
+                                    type: integer
+                                    enum:
+                                      - 0
+                                      - 1
+                                  signInTime:
+                                    type: string
+                                    nullable: true
+                                    description: 签到时间，未签到为 null 或空串
+                      events:
+                        type: array
+                        description: 当日巡检上报事件（event_day_xj_v）
+                        items:
+                          type: object
+                          properties:
+                            reportTime:
+                              type: string
+                              description: 上报时间
+                            eventAddr:
+                              type: string
+                              description: 事件地址
+                            eventDes:
+                              type: string
+                              description: 隐患描述
+              examples:
+                有记录:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows:
+                        - routingMan: u-1001
+                          userName: ZW001
+                          realName: 巡检员甲
+                          deptName: 稽查班第一组
+                          phone: "13800000000"
+                          routingDate: "2026-11-01"
+                          routingTime: 08:30:12
+                          points:
+                            - x: 116.397
+                              y: 39.908
+                              hasSignIn: 1
+                              signInTime: 08:31
+                            - x: 116.402
+                              y: 39.911
+                              hasSignIn: 0
+                              signInTime: null
+                            - x: 116.407
+                              y: 39.915
+                              hasSignIn: 1
+                              signInTime: 09:05
+                      events:
+                        - reportTime: 2026-11-01 09:02
+                          eventAddr: 1 号线 K3+200
+                          eventDes: 井盖松动，已拍照
+                空态:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows: []
+                      events: []
+                业务失败:
+                  value:
+                    code: 1
+                    msg: 日期格式不合法：应为 yyyy-MM-dd
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/report/month:
+    get:
+      operationId: routing.getRoutingMonthReport
+      tags:
+        - routing-report
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:1261-1290
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: routingMan
+          in: query
+          required: false
+          description: 巡检人员用户 ID；缺省=全部人员
+          schema:
+            type: string
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[0-9]{6}$
+      responses:
+        "200":
+          description: code=0 成功；rows 为空表示该月无任务（合法空态）。 code=1 业务失败（月份格式不合法等），data 为 null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 0
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      rows:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            deptName:
+                              type: string
+                              description: 部门名称
+                            routingMonth:
+                              type: string
+                              description: 月报月份 yyyyMM（任务开始时间所在月）
+                            areaNum:
+                              type: integer
+                            taskNum:
+                              type: integer
+                      events:
+                        type: array
+                        description: 当月巡检上报事件（event_day_xj_v）
+                        items:
+                          type: object
+                          properties:
+                            reportTime:
+                              type: string
+                              description: 上报时间
+                            eventAddr:
+                              type: string
+                              description: 事件地址
+                            eventDes:
+                              type: string
+                              description: 隐患描述
+              examples:
+                有记录:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows:
+                        - deptName: 稽查班第一组
+                          routingMonth: "202611"
+                          areaNum: 3
+                          taskNum: 12
+                        - deptName: 稽查班第二组
+                          routingMonth: "202611"
+                          areaNum: 2
+                          taskNum: 7
+                      events:
+                        - reportTime: 2026-11-01 09:02
+                          eventAddr: 1 号线 K3+200
+                          eventDes: 井盖松动，已拍照
+                空态:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows: []
+                      events: []
+                业务失败:
+                  value:
+                    code: 1
+                    msg: 月份格式不合法：应为 yyyyMM
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/his-track.mvc:
+    get:
+      operationId: routing.hisTrack
+      tags:
+        - routing-report
+      summary: 巡检历史轨迹列表（分页，A3 新增 JSON 出口）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/routing/RoutingController.java:1077-1113
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: dateStart
+          in: query
+          required: false
+          description: 起始日期（yyyy-MM-dd），按 task_start_time 过滤。可空；不传=不筛
+          schema:
+            type: string
+        - name: dateEnd
+          in: query
+          required: false
+          description: 结束日期（yyyy-MM-dd），按 task_start_time 过滤。可空；不传=不筛
+          schema:
+            type: string
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group 的主键）。可空；不传=不筛
+          schema:
+            type: string
+        - name: routingMan
+          in: query
+          required: false
+          description: 巡检员 ID（sys_user 的主键，**不是姓名**）。可空；不传=不筛
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data，data 内含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            taskId:
+                              type: string
+                              description: 巡检任务 ID
+                            planId:
+                              type: string
+                              nullable: true
+                            code:
+                              type: string
+                              nullable: true
+                              description: 巡检单号
+                            routingType:
+                              type: string
+                              nullable: true
+                              description: 巡检类型（字典 ROUTING_TYPE）
+                            routingMan:
+                              type: string
+                              description: 巡检员 ID
+                            userName:
+                              type: string
+                              description: 登录名（sys_user.USERNAME）
+                            realName:
+                              type: string
+                              description: 真实姓名（sys_user.REALNAME）
+                            phone:
+                              type: string
+                              nullable: true
+                              description: 手机号
+                            deptName:
+                              type: string
+                              nullable: true
+                              description: 真实部门名（sys_group.GROUPNAME）；关联不上为 null
+                            planStart:
+                              type: string
+                              nullable: true
+                            planEnd:
+                              type: string
+                              nullable: true
+                            taskStart:
+                              type: string
+                              nullable: true
+                              description: 实际开始时间（yyyy-MM-dd HH:mm:ss，后端已按本地墙钟格式化）
+                            taskEnd:
+                              type: string
+                              nullable: true
+                              description: 实际结束时间（yyyy-MM-dd HH:mm:ss，未结单为 null）
+                            taskStatus:
+                              type: string
+                              description: 任务状态码（字典 TASKSTATUS）
+                            pointCount:
+                              type: integer
+                              description: 该任务的轨迹点数（routing_xy）
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                        format: int64
+                      pages:
+                        type: integer
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - taskId: 295bf75b-f914-4214-8687-28de8ecb04e4
+                          planId: ccdd0418-17cd-40e8-931a-096afb95307d
+                          code: "20160901170331"
+                          routingType: null
+                          routingMan: 30807a19-47b0-4894-9570-506efe52b443
+                          userName: zhangsan
+                          realName: 张三
+                          phone: "13800000000"
+                          deptName: 稽查组员
+                          planStart: null
+                          planEnd: null
+                          taskStart: "2016-09-01T09:03:31.800+00:00"
+                          taskEnd: "2016-09-01T09:11:48.817+00:00"
+                          taskStatus: "-4"
+                          pointCount: 32
+                      pageNo: 1
+                      pageSize: 20
+                      total: 22
+                      pages: 2
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/plans:
+    get:
+      operationId: routing.plans
+      tags:
+        - routing-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: routing-service/src/main/java/community/routing/web/RoutingController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group.ID，经 sys_group_member + sys_user.REALNAME 关联巡检人）
+          schema:
+            type: string
+        - name: routingMan
+          in: query
+          required: false
+          description: 巡检人（routingplan.Routing_Man 原值，即姓名；传 sys_user.ID 亦可）
+          schema:
+            type: string
+        - name: routingType
+          in: query
+          required: false
+          description: 巡检类型（库里只有 R_3 / R_5，前端锁死为下拉）
+          schema:
+            type: string
+            enum:
+              - R_3
+              - R_5
+        - name: status
+          in: query
+          required: false
+          description: 派生状态过滤 draft/pending/approved/generated/rejected
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages/summary；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            routingPlanId:
+                              type: string
+                            routingMan:
+                              type: string
+                              nullable: true
+                              description: 巡检人姓名（Routing_Man 原值）
+                            routingType:
+                              type: string
+                              nullable: true
+                              description: 巡检类型字典值（R_3 = 3 天巡检 / R_5 = 5 天巡检）
+                            planBeginTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd
+                            planEndTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd
+                            createTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd HH:mm:ss
+                            dealCondition:
+                              type: string
+                              nullable: true
+                            approveReason:
+                              type: string
+                              nullable: true
+                            processId:
+                              type: string
+                              nullable: true
+                              description: 流程实例 ID（未推流程为 null）
+                            generateTaskStatus:
+                              type: integer
+                              nullable: true
+                              description: 0 未生成 / 1 可生成 / 2 已生成
+                            isSubmit:
+                              type: integer
+                              nullable: true
+                            routingArea:
+                              type: string
+                              nullable: true
+                            routingLine:
+                              type: string
+                              nullable: true
+                            flowTaskId:
+                              type: string
+                              nullable: true
+                              description: 当前待办任务 ID（act_ru_task.ID_），写接口的 taskId 入参
+                            flowTaskName:
+                              type: string
+                              nullable: true
+                              description: 当前待办节点名（act_ru_task.NAME_）
+                            taskCount:
+                              type: integer
+                            taskDoneCount:
+                              type: integer
+                              description: 已完成任务单数（Task_Status in 4/5 或 task_end_time 非空）
+                            status:
+                              type: string
+                              description: 派生状态 draft/pending/approved/generated/rejected
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                        format: int64
+                      pages:
+                        type: integer
+                      summary:
+                        type: object
+                        description: 全表状态计数（不受筛选影响），供状态胶囊用
+                        properties:
+                          total:
+                            type: integer
+                            format: int64
+                          draft:
+                            type: integer
+                            format: int64
+                          pending:
+                            type: integer
+                            format: int64
+                          approved:
+                            type: integer
+                            format: int64
+                          generated:
+                            type: integer
+                            format: int64
+                          rejected:
+                            type: integer
+                            format: int64
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                          routingMan: 高嵩
+                          routingType: R_3
+                          planBeginTime: "2016-09-05"
+                          planEndTime: "2016-09-07"
+                          createTime: "2016-09-05 00:00:00"
+                          dealCondition: 已审批
+                          approveReason: null
+                          processId: 11a7edb4-70b8-11e6-9efa-a0369f96b1e6
+                          generateTaskStatus: 2
+                          isSubmit: 3
+                          routingArea: 城东片区
+                          routingLine: 管线 A
+                          flowTaskId: null
+                          flowTaskName: null
+                          taskCount: 3
+                          taskDoneCount: 3
+                          status: generated
+                      pageNo: 1
+                      pageSize: 20
+                      total: 68
+                      pages: 4
+                      summary:
+                        total: 68
+                        draft: 27
+                        pending: 6
+                        approved: 2
+                        generated: 32
+                        rejected: 1
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                      summary:
+                        total: 0
+                        draft: 0
+                        pending: 0
+                        approved: 0
+                        generated: 0
+                        rejected: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/plans/{id}/timeline:
+    get:
+      operationId: routing.planTimeline
+      tags:
+        - routing-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: routing-service/src/main/java/community/routing/web/RoutingController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 统一信封；data = {routingPlanId, processId, nodes[]}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      routingPlanId:
+                        type: string
+                      processId:
+                        type: string
+                        nullable: true
+                      nodes:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            nodeId:
+                              type: string
+                              description: 流程任务 ID（act_hi_taskinst.ID_），即写接口的 taskId
+                            taskDefKey:
+                              type: string
+                              nullable: true
+                            name:
+                              type: string
+                              nullable: true
+                            assignee:
+                              type: string
+                              nullable: true
+                            startTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd HH:mm:ss
+                            endTime:
+                              type: string
+                              nullable: true
+                              description: null 表示当前待办
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      routingPlanId: 007233b6-ede5-4598-a8df-e463d92c972c
+                      processId: 25ab7d8d-6f3e-11e6-908a-a0369f96b1e6
+                      nodes:
+                        - nodeId: 2b1f0f2e-6f3e-11e6-908a-a0369f96b1e6
+                          taskDefKey: usertask1
+                          name: 提交巡检计划
+                          assignee: wangbo
+                          startTime: "2016-08-31 09:00:00"
+                          endTime: "2016-08-31 09:05:00"
+                        - nodeId: 3c2a1b40-6f3e-11e6-908a-a0369f96b1e6
+                          taskDefKey: usertask2
+                          name: 审批巡检计划
+                          assignee: null
+                          startTime: "2016-08-31 09:05:00"
+                          endTime: null
+                noProcess:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      routingPlanId: 007233b6-ede5-4598-a8df-e463d92c972c
+                      processId: null
+                      nodes: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/plans/{id}/tasks:
+    get:
+      operationId: routing.planTasks
+      tags:
+        - routing-task
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: routing-service/src/main/java/community/routing/web/RoutingController.java
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      routingPlanId:
+                        type: string
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            routingTaskId:
+                              type: string
+                            routingPlanId:
+                              type: string
+                            code:
+                              type: string
+                              nullable: true
+                              description: 任务编号（派工时由 createTaskCode 生成，XJ+14位时间+3位随机；未派工为 null）
+                            routingMan:
+                              type: string
+                              nullable: true
+                              description: 巡检人 **sys_user.ID**（与 routingplan 存姓名相反）
+                            routingManName:
+                              type: string
+                              nullable: true
+                              description: 巡检人姓名（sys_user.REALNAME，关联不上为 null）
+                            routingType:
+                              type: string
+                              nullable: true
+                            isSend:
+                              type: integer
+                              nullable: true
+                            taskStatus:
+                              type: string
+                              nullable: true
+                              description: 字典码 TASKSTATUS：-4 未完成 / -1 已拒单 / 0 未分配 / 1 未执行 / 2 已接单 / 3 已执行 / 4 已完成 / 5 已确认
+                            taskStatusText:
+                              type: string
+                              nullable: true
+                              description: 上列的中文（字典映射）；码不在字典内时为「未知(<码>)」
+                            finishRatie:
+                              type: string
+                              nullable: true
+                              description: 完成率原值，形如 "100%"（字符串不是数字）
+                            notFinishRatie:
+                              type: string
+                              nullable: true
+                            undoneReason:
+                              type: string
+                              nullable: true
+                            processId:
+                              type: string
+                              nullable: true
+                            taskCreateTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd HH:mm:ss
+                            taskStartTime:
+                              type: string
+                              nullable: true
+                              description: 派工时间 yyyy-MM-dd HH:mm:ss（每次派工/改派都会重置为 now）
+                            taskEndTime:
+                              type: string
+                              nullable: true
+                              description: 结单时间；未结单为 null，前端据此区分已完成/未完成
+                            planBeginTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd
+                            planEndTime:
+                              type: string
+                              nullable: true
+                              description: yyyy-MM-dd
+                            planIsSubmit:
+                              type: integer
+                              nullable: true
+                            routingArea:
+                              type: string
+                              nullable: true
+                              description: 巡检区域（routingplan.Routing_Area），与 routingLine 合并展示在「巡检区域/线路」列
+                            routingLine:
+                              type: string
+                              nullable: true
+                              description: 巡检线路/路线说明（routingplan.Routing_Line），区域为空时回落展示
+                            flowTaskId:
+                              type: string
+                              nullable: true
+                              description: 当前流程待办 act_ru_task.ID_（派工入参 taskId 的来源）
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                      dataList:
+                        - routingTaskId: 33962f30-497c-4bd0-b6a2-5bde4ca192c0
+                          routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                          code: null
+                          routingMan: null
+                          routingManName: null
+                          routingType: R_3
+                          isSend: 0
+                          taskStatus: "0"
+                          taskStatusText: 未分配
+                          finishRatie: null
+                          notFinishRatie: null
+                          undoneReason: null
+                          processId: 11a7edb4-70b8-11e6-9efa-a0369f96b1e6
+                          taskCreateTime: "2016-09-02 10:54:23"
+                          taskStartTime: null
+                          taskEndTime: null
+                          planBeginTime: "2016-09-05"
+                          planEndTime: "2016-09-07"
+                          planIsSubmit: 3
+                          flowTaskId: null
+                        - routingTaskId: 5799be95-8fc7-48e4-984a-850b34d08c8b
+                          routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                          code: XJ20160902105525621
+                          routingMan: bde208d4-bf43-439b-8726-496a8026523c
+                          routingManName: 高嵩
+                          routingType: R_3
+                          isSend: 1
+                          taskStatus: "1"
+                          taskStatusText: 未执行
+                          finishRatie: null
+                          notFinishRatie: null
+                          undoneReason: null
+                          processId: 11a7edb4-70b8-11e6-9efa-a0369f96b1e6
+                          taskCreateTime: "2016-09-02 10:54:23"
+                          taskStartTime: "2016-09-02 10:55:25"
+                          taskEndTime: null
+                          planBeginTime: "2016-09-05"
+                          planEndTime: "2016-09-07"
+                          planIsSubmit: 3
+                          flowTaskId: null
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      routingPlanId: NO-SUCH-PLAN
+                      dataList: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/routing/tasks:
+    get:
+      operationId: routing.tasks
+      tags:
+        - routing-task
+      summary: 巡检任务单列表（分页 + 筛选，R3 新增 JSON 出口，闭合 H2）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: routing-service/src/main/java/community/routing/web/RoutingController.java
+      x-l3-note: 故人员筛选同时按 user id 与 sys_user.REALNAME 兜，展示走 routingManName。 不另造枚举，taskStatusText 由字典映射。 （与 his-track 的 A3 修正同一个坑）
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: 字典码过滤（TASKSTATUS 的 -4/-1/0/1/2/3/4/5）；库里实际出现 0/1/3/4/-4
+          schema:
+            type: string
+        - name: routingMan
+          in: query
+          required: false
+          description: 巡检人（sys_user.ID 原值；传姓名亦可，按 REALNAME 兜）
+          schema:
+            type: string
+        - name: dateStart
+          in: query
+          required: false
+          description: 执行日期起（yyyy-MM-dd，按 task_start_time 过滤，含当天 00:00:00）
+          schema:
+            type: string
+            format: date
+        - name: dateEnd
+          in: query
+          required: false
+          description: 执行日期止（yyyy-MM-dd，按 task_start_time 过滤，含当天 23:59:59）
+          schema:
+            type: string
+            format: date
+        - name: routingPlanId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          description: 关键字（任务编号 / 任务单 ID / 巡检人姓名 模糊匹配）
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages/summary；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            routingTaskId:
+                              type: string
+                            routingPlanId:
+                              type: string
+                            code:
+                              type: string
+                              nullable: true
+                              description: 任务编号（XJ+14位时间+3位随机；未派工为 null，改派会重新生成）
+                            routingMan:
+                              type: string
+                              nullable: true
+                              description: 巡检人 sys_user.ID（不是姓名）
+                            routingManName:
+                              type: string
+                              nullable: true
+                              description: 巡检人姓名；未派工与关联不上都是 null
+                            routingType:
+                              type: string
+                              nullable: true
+                            isSend:
+                              type: integer
+                              nullable: true
+                              description: 0=未分配 1=已分配
+                            taskStatus:
+                              type: string
+                              nullable: true
+                              description: 字典码 TASKSTATUS
+                            taskStatusText:
+                              type: string
+                              nullable: true
+                              description: 字典中文（-4 未完成 / -1 已拒单 / 0 未分配 / 1 未执行 / 2 已接单 / 3 已执行 / 4 已完成 / 5 已确认）
+                            finishRatie:
+                              type: string
+                              nullable: true
+                              description: 完成率原值，形如 "100%"
+                            notFinishRatie:
+                              type: string
+                              nullable: true
+                            undoneReason:
+                              type: string
+                              nullable: true
+                            processId:
+                              type: string
+                              nullable: true
+                            taskCreateTime:
+                              type: string
+                              nullable: true
+                            taskStartTime:
+                              type: string
+                              nullable: true
+                              description: 派工时间（每次派工/改派重置为 now）
+                            taskEndTime:
+                              type: string
+                              nullable: true
+                              description: 结单时间；未结单为 null
+                            planBeginTime:
+                              type: string
+                              nullable: true
+                            planEndTime:
+                              type: string
+                              nullable: true
+                            planIsSubmit:
+                              type: integer
+                              nullable: true
+                            routingArea:
+                              type: string
+                              nullable: true
+                              description: 巡检区域（routingplan.Routing_Area），与 routingLine 合并展示在「巡检区域/线路」列
+                            routingLine:
+                              type: string
+                              nullable: true
+                              description: 巡检线路/路线说明（routingplan.Routing_Line），区域为空时回落展示
+                            flowTaskId:
+                              type: string
+                              nullable: true
+                              description: 当前流程待办 taskId（派工入参）
+                      pageNo:
+                        type: integer
+                        example: 1
+                      pageSize:
+                        type: integer
+                        example: 20
+                      total:
+                        type: integer
+                        example: 102
+                      pages:
+                        type: integer
+                        example: 6
+                      summary:
+                        type: object
+                        description: 全表字典码计数（不受筛选影响），键为语义名
+                        properties:
+                          total:
+                            type: integer
+                            example: 102
+                          unassigned:
+                            type: integer
+                            example: 54
+                          notStarted:
+                            type: integer
+                            example: 26
+                          accepted:
+                            type: integer
+                            example: 0
+                          executing:
+                            type: integer
+                            example: 5
+                          done:
+                            type: integer
+                            example: 5
+                          confirmed:
+                            type: integer
+                            example: 0
+                          rejected:
+                            type: integer
+                            example: 0
+                          unfinished:
+                            type: integer
+                            example: 12
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - routingTaskId: 33962f30-497c-4bd0-b6a2-5bde4ca192c0
+                          routingPlanId: 00dbd980-0169-4b9a-88b2-9db82c365efa
+                          code: null
+                          routingMan: null
+                          routingManName: null
+                          routingType: R_3
+                          isSend: 0
+                          taskStatus: "0"
+                          taskStatusText: 未分配
+                          finishRatie: null
+                          notFinishRatie: null
+                          undoneReason: null
+                          processId: 11a7edb4-70b8-11e6-9efa-a0369f96b1e6
+                          taskCreateTime: "2016-09-02 10:54:23"
+                          taskStartTime: null
+                          taskEndTime: null
+                          planBeginTime: "2016-09-05"
+                          planEndTime: "2016-09-07"
+                          planIsSubmit: 3
+                          flowTaskId: null
+                      pageNo: 1
+                      pageSize: 20
+                      total: 102
+                      pages: 6
+                      summary:
+                        total: 102
+                        unassigned: 54
+                        notStarted: 26
+                        accepted: 0
+                        executing: 5
+                        done: 5
+                        confirmed: 0
+                        rejected: 0
+                        unfinished: 12
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                      summary:
+                        total: 0
+                        unassigned: 0
+                        notStarted: 0
+                        accepted: 0
+                        executing: 0
+                        done: 0
+                        confirmed: 0
+                        rejected: 0
+                        unfinished: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null

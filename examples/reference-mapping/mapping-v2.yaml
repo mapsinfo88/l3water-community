@@ -1,0 +1,75 @@
+schemaVersion: "1.0"
+kind: mapping
+id: orchard-work-order
+version: 2
+updatedAt: 2026-11-26
+
+source:
+  datasource: orchard_fixture
+  table: "${table}"
+
+domains:
+  demo_leak: { table: orchard_task, pk: task_key, addr: site_label }
+  demo_equip: { table: orchard_task, pk: task_key, addr: site_label }
+  demo_repair: { table: orchard_task, pk: task_key, addr: site_label }
+  demo_water: { table: orchard_task, pk: task_key, addr: site_label }
+  demo_locate: { table: orchard_task, pk: task_key, addr: site_label }
+  demo_supply: { table: orchard_task, pk: task_key, addr: site_label }
+
+projection:
+  - { column: "t.task_key", alias: task_key }
+  - { column: "t.display_no", alias: display_no }
+  - { column: "t.task_state", alias: task_state }
+  - { column: "t.site_label", alias: site_label }
+  - { column: "t.assignee_key", alias: assignee_key }
+  - { column: "t.assigned_at", alias: assigned_at }
+  - { column: "t.priority_score", alias: priority_score }
+  - { column: "t.note_text", alias: note_text }
+
+derived:
+  - field: operatorName
+    alias: operatorName
+    sql: "(select member_label from orchard_member where member_key = t.assignee_key)"
+  - field: priorityBand
+    alias: priority_band
+    sql: "case when priority_score >= 8 then 'HIGH' else 'LOW' end"
+
+filters:
+  - key: taskStatuses
+    when: PRESENT
+    expand: true
+    sql: "task_state in (${slots})"
+    bind: [taskStatuses]
+  - key: startTime
+    when: PRESENT
+    sql: "assigned_at >= ?"
+    bind: [startTime]
+  - key: endTime
+    when: PRESENT
+    sql: "assigned_at <= ?"
+    bind: [endTime]
+  - key: keyword
+    when: PRESENT
+    sql: "(task_key like ? or site_label like ? or display_no like ?)"
+    bind: [keywordLike, keywordLike, keywordLike]
+  - key: operators
+    when: PRESENT
+    expand: true
+    sql: "assignee_key in (${slots})"
+    bind: [operators]
+
+orderBy:
+  default: "assigned_at desc, task_key desc"
+
+pagination:
+  sql: "limit ? offset ?"
+  bind: [limit, offset]
+
+count:
+  sql: "select count(*) from ${table} where 1=1"
+
+detail:
+  extraProjection:
+    - { column: "NULL", alias: batch_num }
+  where: "${pk} = ?"
+  bind: [id]

@@ -1,0 +1,499 @@
+openapi: 3.0.3
+info:
+  title: L3 File · attachment
+  version: 0.1.0-att3
+  description: L3 File · attachment
+servers:
+  - url: /
+    description: 同源部署；/vdms/attachment/** 由 api-gateway 8180 分流 file-service 8191，前端不直连 8191
+tags:
+  - name: attachment
+components:
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          nullable: true
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        objectid:
+          type: integer
+        layerName:
+          type: string
+        fname:
+          type: string
+          description: 原始文件名
+        types:
+          type: string
+          nullable: true
+        stortPath:
+          type: string
+          description: 存储相对路径，如 /fileUpload/xxx.png
+        extension:
+          type: string
+          nullable: true
+        uploaddate:
+          type: integer
+          format: int64
+paths:
+  /vdms/attachment/baiduUpload:
+    post:
+      operationId: file.attachment.baiduUpload
+      tags:
+        - attachment
+      summary: 给多个要素挂同一个附件（multipart）
+      x-l3-legacy-call-site: needs-evidence
+      description: 文件落盘为 `{uuid}.{ext}`，**每个 FID 各插一行**（多行共享同一个 stortPath ——
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/AttachmentController.java:33
+      x-l3-note: 新实现校验后回 `{code:1,msg:"没有选择记录！"}`
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - FID
+                - layerName
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 附件本体（multipart 字段名就是 file）
+                FID:
+                  type: string
+                  description: 要素 ID，**逗号分隔可传多个**（如 `7727,7728`）
+                layerName:
+                  type: string
+                  description: 图层名（JSPOINT / JSLINE）
+      responses:
+        "200":
+          description: 成功 code=0；失败 code=1（HTTP 恒 200）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+                失败:
+                  value:
+                    code: 1
+                    msg: 没有选择记录！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/attachment/upload:
+    post:
+      operationId: file.attachment.upload
+      tags:
+        - attachment
+      summary: 按批次挂附件（multipart）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 所以 `selectByObjectidAndLayerName(objectid, layerName=batchNum)` 能查到
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/AttachmentController.java:71
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - excelFile
+                - FID
+                - batchNum
+              properties:
+                excelFile:
+                  type: string
+                  format: binary
+                  description: 附件本体（multipart 字段名就是 excelFile）
+                FID:
+                  type: integer
+                batchNum:
+                  type: string
+      responses:
+        "200":
+          description: 同 baiduUpload 信封（成功 code=0；失败 code=1）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+                失败:
+                  value:
+                    code: 1
+                    msg: 上传失败！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/attachment/selectByObjectidAndLayerName:
+    get:
+      operationId: file.attachment.select
+      tags:
+        - attachment
+      summary: 按要素 + 图层查附件
+      x-l3-legacy-call-site: needs-evidence
+      description: |-
+        data 是数组，查无时为**空数组**。元素键：id / objectid / layerName / fname / types /
+        stortPath / extension / uploaddate（uploaddate 为毫秒时间戳数字，types 可能为 null）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/AttachmentController.java:97
+      parameters:
+        - name: objectid
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: layerName
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:[...]}'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - properties:
+                      data:
+                        type: array
+                        nullable: true
+                        items:
+                          $ref: "#/components/schemas/Attachment"
+              examples:
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+                有附件:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - id: 22
+                        objectid: 7727
+                        layerName: JSPOINT
+                        fname: 现场照片.png
+                        types: image/png
+                        stortPath: /fileUpload/a1b2c3.png
+                        extension: .png
+                        uploaddate: 1477987200000
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/attachment/deleteByPrimaryKey:
+    post:
+      operationId: file.attachment.delete
+      tags:
+        - attachment
+      summary: 删附件（行 + 物理文件）
+      x-l3-legacy-call-site: needs-evidence
+      description: |-
+        按 `id` 删除附件行，并删除该行数据库中 `stortPath` 对应的物理文件。
+        文件路径完全由服务端读取，客户端提交的 `fileGUIDName` 不参与删除，杜绝跨对象删除与路径穿越。 注意多要素共享同一个物理文件时（baiduUpload 多 FID），删任一行都会删掉共享文件
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/AttachmentController.java:110
+      x-l3-note: |-
+        安全修正：文件路径只从 id 对应数据库行读取；客户端 fileGUIDName 即使传入也会被忽略。
+        影响 1 行才删物理文件、文件删不掉也回成功
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 成功 code=0（HTTP 恒 200）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/attachment/mobileUpload:
+    post:
+      operationId: file.attachment.mobileUpload
+      tags:
+        - attachment
+      summary: 移动端事件上报附件上传（multipart，不要求 FID）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: 无老源码，实现见 file-service/.../web/AttachmentController.mobileUpload
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: B2 移动端稽查/测漏/养护上报专用。与 /attachment/upload 的差异： (1) 不要求 FID，也不写 productdata.attachment —— 事件附件元数据由 dispatch /event/reportEvent 的 saveFiles 落 db.attachment； (2) 文件按 yyyy/MM/dd/{batchNum}/{原文件名} 落盘，与 dispatch 侧 Path 口径一致； (3) 同名文件自动加 8 位随机后缀，返回的 fileName 是实际文件名，客户端必须原样回传给上报接口
+      description: |-
+        只存文件字节，不写任何数据库行。返回的相对路径以 `/fileUpload/` 开头；
+        事件元数据落库后才能用 `/vdms/attachment/download?path=...` 取回
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+                - batchNum
+              properties:
+                file:
+                  type: string
+                  format: binary
+                batchNum:
+                  type: string
+                  description: 批次号（字母/数字/下划线/中划线，≤40 位）；与上报接口的 batchNum 必须一致
+      responses:
+        "200":
+          description: "{code:0,msg:'',data:{batchNum,fileName,path}}"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                uploaded:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      batchNum: R20261119093000
+                      fileName: IMG_0001.jpg
+                      path: /fileUpload/2026/11/19/R20261119093000/IMG_0001.jpg
+                noFile:
+                  value:
+                    code: 1
+                    msg: 没有选择文件！
+                    data: null
+                badBatch:
+                  value:
+                    code: 1
+                    msg: batchNum 只允许字母/数字/下划线/中划线且不超过 40 位
+                    data: null
+  /vdms/attachment/download:
+    get:
+      operationId: file.attachment.download
+      tags:
+        - attachment
+      summary: 接口语义以参数与响应定义为准
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: |-
+        切割后没有 war，**必须有个地方出这个文件**，否则 select 查到的记录全是死链。
+        部署方也可以改用 nginx 直出存储目录（二选一）。 安全约束：path 必须已登记在 productdata.attachment 或 db.attachment。
+        productdata 附件要求 JWT perms 含 GIS 模块权限；事件附件要求调度管理或业务办理权限。
+        未登记路径按 404 处理，已登记但无权限回 403，授权查询故障回 503。
+        移动端上传后、事件元数据落库前不能下载；`*:*:*` 仅对已登记文件生效
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码，实现见 file-service/.../web/AttachmentController.java
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+          example: /fileUpload/xxx.png
+      responses:
+        "200":
+          description: 文件字节（按扩展名给 Content-Type；png/gif/jpg 为图片，其余 octet-stream）
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+              examples:
+                文件字节:
+                  summary: 图片按扩展名给 image/*，其余 octet-stream
+                  value: (二进制文件内容)
+        "400":
+          description: 路径越界（{code:1} 信封）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                路径越界:
+                  value:
+                    code: 1
+                    msg: 非法文件路径
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+        "403":
+          description: 附件已登记，但当前用户无对应 GIS / 调度模块权限
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                无权限:
+                  value:
+                    code: 1
+                    msg: 无权读取该附件
+                    data: null
+        "404":
+          description: 文件不存在或路径未在附件表登记（不暴露未登记文件的存在性）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                不存在:
+                  value:
+                    code: 1
+                    msg: 文件不存在
+                    data: null
+        "503":
+          description: 附件登记或授权查询失败；fail-closed，不回放文件
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+              examples:
+                暂不可用:
+                  value:
+                    code: 1
+                    msg: 附件授权服务暂不可用
+                    data: null

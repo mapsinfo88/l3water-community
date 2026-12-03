@@ -1,0 +1,86 @@
+
+
+DROP PROCEDURE IF EXISTS `_l3_verify_0_1_0_m1_schema_version`;
+DELIMITER $$
+CREATE PROCEDURE `_l3_verify_0_1_0_m1_schema_version`()
+BEGIN
+  IF DATABASE() IS NULL OR DATABASE() = '' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: 必须显式选择目标 schema';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: 缺少 l3_schema_version';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version' AND ENGINE = 'InnoDB'
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: l3_schema_version 必须使用 InnoDB';
+  END IF;
+
+  IF (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+  ) <> 4 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: l3_schema_version 列数不是 4';
+  END IF;
+
+  IF (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+      AND (
+        (COLUMN_NAME = 'VERSION' AND COLUMN_TYPE = 'varchar(64)' AND IS_NULLABLE = 'NO')
+        OR (COLUMN_NAME = 'SCRIPT' AND COLUMN_TYPE = 'varchar(255)' AND IS_NULLABLE = 'NO')
+        OR (COLUMN_NAME = 'CHECKSUM' AND COLUMN_TYPE = 'char(64)' AND IS_NULLABLE = 'NO')
+        OR (COLUMN_NAME = 'APPLIED_AT' AND COLUMN_TYPE = 'datetime' AND IS_NULLABLE = 'NO')
+      )
+  ) <> 4 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: l3_schema_version 列类型或非空约束不兼容';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+      AND INDEX_NAME = 'PRIMARY'
+      AND NON_UNIQUE = 0
+    GROUP BY INDEX_NAME
+    HAVING COUNT(*) = 2
+      AND SUM(COLUMN_NAME = 'VERSION' AND SEQ_IN_INDEX = 1) = 1
+      AND SUM(COLUMN_NAME = 'SCRIPT' AND SEQ_IN_INDEX = 2) = 1
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: l3_schema_version 缺少 VERSION+SCRIPT 复合主键';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+      AND INDEX_NAME = 'idx_schema_version_applied_at'
+      AND NON_UNIQUE = 1
+    GROUP BY INDEX_NAME
+    HAVING COUNT(*) = 1
+      AND SUM(COLUMN_NAME = 'APPLIED_AT' AND SEQ_IN_INDEX = 1) = 1
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'L3 verify: l3_schema_version 缺少执行时间查询索引';
+  END IF;
+END$$
+DELIMITER ;
+CALL `_l3_verify_0_1_0_m1_schema_version`();
+DROP PROCEDURE `_l3_verify_0_1_0_m1_schema_version`;
+
+SELECT TABLE_NAME, ENGINE, TABLE_COLLATION
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version';
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, COLUMN_COMMENT
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+ORDER BY ORDINAL_POSITION;
+SELECT INDEX_NAME, NON_UNIQUE, GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS COLUMNS
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'l3_schema_version'
+GROUP BY INDEX_NAME, NON_UNIQUE
+ORDER BY INDEX_NAME;
+SELECT 'L3 verify OK' AS result;

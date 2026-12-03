@@ -1,0 +1,134 @@
+server:
+  port: 8180
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+
+      default-filters:
+        - "RemoveRequestHeader=Origin"
+      routes:
+        - id: auth-portal
+          uri: ${L3_AUTH_TARGET:http://127.0.0.1:8181}
+          predicates:
+            - "Path=/vdms/auth/**,/vdms/login/**"
+          filters:
+
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+        - id: monitor
+          uri: ${L3_MONITOR_TARGET:http://127.0.0.1:8182}
+          predicates:
+            - "Path=/vdms/device/**,/vdms/devicepara/**,/vdms/area/**,/vdms/areaRelate/**,/vdms/monnitor/**,/vdms/bigUser/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+        - id: leak
+          uri: ${L3_LEAK_TARGET:http://127.0.0.1:8184}
+          predicates:
+            - "Path=/vdms/leak/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+        - id: equip
+          uri: ${L3_EQUIP_TARGET:http://127.0.0.1:8188}
+          predicates:
+            - "Path=/vdms/equip/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+        - id: routing
+          uri: ${L3_ROUTING_TARGET:http://127.0.0.1:8185}
+          predicates:
+            - "Path=/vdms/routing/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: dispatch
+          uri: ${L3_DISPATCH_TARGET:http://127.0.0.1:8187}
+          predicates:
+            - "Path=/vdms/event/**,/vdms/alarmInfo/**,/vdms/dispatchReport/**,/vdms/workLeak/**,/vdms/workEquip/**,/vdms/workRepair/**,/vdms/workIllRunWater/**,/vdms/workLocation/**,/vdms/workWaterSupply/**,/vdms/dispatch/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: file
+          uri: ${L3_FILE_TARGET:http://127.0.0.1:8191}
+          predicates:
+
+            - "Path=/vdms/question/**,/vdms/attachment/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: system
+          uri: ${L3_SYSTEM_TARGET:http://127.0.0.1:8192}
+          predicates:
+            - "Path=/vdms/alarmSetting/**,/vdms/system/**,/vdms/meta/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: alarm
+          uri: ${L3_ALARM_TARGET:http://127.0.0.1:8183}
+          predicates:
+            - "Path=/vdms/alarm/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: gis-analysis
+          uri: ${L3_GIS_ANALYSIS_TARGET:http://127.0.0.1:8195}
+          predicates:
+            - "Path=/vdms/gis/analysis/buffer,/vdms/gis/analysis/cover-depth,/vdms/gis/analysis/region-sweep,/vdms/gis/analysis/demolition,/vdms/gis/analysis/fire,/vdms/gis/analysis/batch"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: gis
+          uri: ${L3_GIS_TARGET:http://127.0.0.1:8190}
+          predicates:
+            - "Path=/vdms/gis/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: kpi
+          uri: ${L3_KPI_TARGET:http://127.0.0.1:8189}
+          predicates:
+            - "Path=/vdms/kpi/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: mobile
+          uri: ${L3_MOBILE_TARGET:http://127.0.0.1:8193}
+          predicates:
+            - "Path=/vdms/mobile/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: mapping-console
+          uri: ${L3_MAPPING_CONSOLE_TARGET:http://127.0.0.1:8194}
+          predicates:
+            - "Path=/vdms/mapping/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: bpm-design
+          uri: ${L3_BPM_TARGET:http://127.0.0.1:8186}
+          predicates:
+            - "Path=/vdms/bpm/design/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+        - id: bpm-runtime
+          uri: ${L3_BPM_TARGET:http://127.0.0.1:8186}
+          predicates:
+            - "Path=/vdms/bpm/runtime/**"
+          filters:
+            - "DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials Access-Control-Allow-Methods Access-Control-Allow-Headers Access-Control-Expose-Headers Access-Control-Max-Age, RETAIN_UNIQUE"
+
+      httpclient:
+        connect-timeout: 2000
+
+        response-timeout: 60s
+
+l3:
+  gateway:
+    cors-origins: ${L3_GATEWAY_CORS_ORIGINS:http://localhost:5273,http://127.0.0.1:5273,http://localhost:5275,http://127.0.0.1:5275,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000,http://l3-web.lan:5273,http://l3-web.lan:5173,http://l3-web.lan:8080,http://l3-web.lan:3000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,gateway

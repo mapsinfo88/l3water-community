@@ -1,0 +1,400 @@
+name: l3water
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: l3-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${L3_DB_ROOT_PWD:?请在 .env 里设置 L3_DB_ROOT_PWD}
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+      - ./db/example:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${L3_DB_ROOT_PWD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: api-gateway/target/api-gateway-0.1.0-m0.jar
+        APP_NAME: api-gateway
+    container_name: l3-gateway
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8180:8180"
+    environment:
+      TZ: Asia/Shanghai
+
+      L3_AUTH_TARGET: http://auth:8181
+      L3_MONITOR_TARGET: http://monitor:8182
+      L3_ALARM_TARGET: http://alarm:8183
+      L3_LEAK_TARGET: http://leak:8184
+      L3_ROUTING_TARGET: http://routing:8185
+      L3_BPM_TARGET: http://bpm:8186
+      L3_DISPATCH_TARGET: http://dispatch:8187
+      L3_EQUIP_TARGET: http://equip:8188
+      L3_KPI_TARGET: http://kpi:8189
+      L3_GIS_TARGET: http://gis:8190
+      L3_FILE_TARGET: http://file:8191
+      L3_SYSTEM_TARGET: http://system:8192
+      L3_MOBILE_TARGET: http://mobile:8193
+      L3_MAPPING_CONSOLE_TARGET: http://mapping-console:8194
+
+      L3_GATEWAY_CORS_ORIGINS: none
+
+  auth:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: auth-portal-service/target/auth-portal-service-0.1.0-m0.jar
+        APP_NAME: auth-portal-service
+    container_name: l3-auth
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8181"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET:?请在 .env 里设置 L3_JWT_SECRET}
+      L3_AUTH_DB_URL: ${L3_DB_URL}
+      L3_AUTH_DB_USER: ${L3_DB_USER}
+      L3_AUTH_DB_PWD: ${L3_DB_PWD}
+      L3_AUTH_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  monitor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: monitor-service/target/monitor-service-0.1.0-m0.jar
+        APP_NAME: monitor-service
+    container_name: l3-monitor
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8182"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_MONITOR_DB_URL: ${L3_PRODUCTDATA_DB_URL}
+      L3_MONITOR_DB_USER: ${L3_DB_USER}
+      L3_MONITOR_DB_PWD: ${L3_DB_PWD}
+      L3_MONITOR_AUTH_DB_URL: ${L3_DB_URL}
+      L3_MONITOR_AUTH_DB_USER: ${L3_DB_USER}
+      L3_MONITOR_AUTH_DB_PWD: ${L3_DB_PWD}
+      L3_MONITOR_YUNYING_DB_URL: ${L3_PRODUCTDATA_DB_URL}
+      L3_MONITOR_YUNYING_DB_USER: ${L3_DB_USER}
+      L3_MONITOR_YUNYING_DB_PWD: ${L3_DB_PWD}
+      L3_MONITOR_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  alarm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: alarm-service/target/alarm-service-0.1.0-m0.jar
+        APP_NAME: alarm-service
+    container_name: l3-alarm
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8183"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_ALARM_DB_URL: ${L3_PRODUCTDATA_DB_URL}
+      L3_ALARM_DB_USER: ${L3_DB_USER}
+      L3_ALARM_DB_PWD: ${L3_DB_PWD}
+      L3_ALARM_AUTH_DB_URL: ${L3_DB_URL}
+      L3_ALARM_AUTH_DB_USER: ${L3_DB_USER}
+      L3_ALARM_AUTH_DB_PWD: ${L3_DB_PWD}
+      L3_ALARM_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  leak:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: leak-service/target/leak-service-0.1.0-m0.jar
+        APP_NAME: leak-service
+    container_name: l3-leak
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8184"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_LEAK_DB_URL: ${L3_DB_URL}
+      L3_LEAK_DB_USER: ${L3_DB_USER}
+      L3_LEAK_DB_PWD: ${L3_DB_PWD}
+      L3_BPM_BASE_URL: http://bpm:8186/vdms/bpm
+      L3_LEAK_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  routing:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: routing-service/target/routing-service-0.1.0-m0.jar
+        APP_NAME: routing-service
+    container_name: l3-routing
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8185"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_ROUTING_DB_URL: ${L3_DB_URL}
+      L3_ROUTING_DB_USER: ${L3_DB_USER}
+      L3_ROUTING_DB_PWD: ${L3_DB_PWD}
+      L3_BPM_BASE_URL: http://bpm:8186/vdms/bpm
+      L3_ROUTING_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  bpm:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: bpm-adapter-service/target/bpm-adapter-service-0.1.0-m0.jar
+        APP_NAME: bpm-adapter-service
+    container_name: l3-bpm
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8186"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_BPM_DB_URL: ${L3_DB_URL}
+      L3_BPM_DB_USER: ${L3_DB_USER}
+      L3_BPM_DB_PWD: ${L3_DB_PWD}
+      L3_BPM_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  dispatch:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: dispatch-service/target/dispatch-service-0.1.0-m0.jar
+        APP_NAME: dispatch-service
+    container_name: l3-dispatch
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8187"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_DISPATCH_DB_URL: ${L3_DB_URL}
+      L3_DISPATCH_DB_USER: ${L3_DB_USER}
+      L3_DISPATCH_DB_PWD: ${L3_DB_PWD}
+      L3_BPM_BASE_URL: http://bpm:8186/vdms/bpm
+      L3_DISPATCH_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+      L3_MAPPING_DIR: /opt/l3/mappings
+
+      L3_WORK_QUERY_ENGINE: ${L3_WORK_QUERY_ENGINE:-legacy}
+      L3_WORK_QUERY_MAPPING: ${L3_WORK_QUERY_MAPPING:-mappings/demo-work-order.yaml}
+    volumes:
+      - mapping-data:/opt/l3/mappings
+
+  equip:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: equip-service/target/equip-service-0.1.0-m0.jar
+        APP_NAME: equip-service
+    container_name: l3-equip
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8188"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_EQUIP_DB_URL: ${L3_DB_URL}
+      L3_EQUIP_DB_USER: ${L3_DB_USER}
+      L3_EQUIP_DB_PWD: ${L3_DB_PWD}
+      L3_BPM_BASE_URL: http://bpm:8186/vdms/bpm
+      L3_EQUIP_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  kpi:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: kpi-service/target/kpi-service-0.1.0-m0.jar
+        APP_NAME: kpi-service
+    container_name: l3-kpi
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8189"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+
+      L3_KPI_DB_URL: ${L3_DB_URL}
+      L3_KPI_DB_USER: ${L3_DB_USER}
+      L3_KPI_DB_PWD: ${L3_DB_PWD}
+      L3_KPI_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  gis:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: gis-service/target/gis-service-0.1.0-m0.jar
+        APP_NAME: gis-service
+    container_name: l3-gis
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8190"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+
+      L3_GIS_DB_URL: ${L3_GIS_DB_URL}
+      L3_GIS_DB_USER: ${L3_DB_USER}
+      L3_GIS_DB_PWD: ${L3_DB_PWD}
+      L3_GIS_AUTH_DB_URL: ${L3_DB_URL}
+      L3_GIS_AUTH_DB_USER: ${L3_DB_USER}
+      L3_GIS_AUTH_DB_PWD: ${L3_DB_PWD}
+      L3_GIS_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  file:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: file-service/target/file-service-0.1.0-m0.jar
+        APP_NAME: file-service
+    container_name: l3-file
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8191"
+    volumes:
+
+      - file-upload:/app/fileUpload
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_FILE_DB_URL: ${L3_DB_URL}
+      L3_FILE_DB_USER: ${L3_DB_USER}
+      L3_FILE_DB_PWD: ${L3_DB_PWD}
+      L3_FILE_ATT_DB_URL: ${L3_PRODUCTDATA_DB_URL}
+      L3_FILE_ATT_DB_USER: ${L3_DB_USER}
+      L3_FILE_ATT_DB_PWD: ${L3_DB_PWD}
+      L3_FILE_UPLOAD_DIR: /app/fileUpload
+      L3_FILE_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  system:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: system-service/target/system-service-0.1.0-m0.jar
+        APP_NAME: system-service
+    container_name: l3-system
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8192"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_SYSTEM_DB_URL: ${L3_DB_URL}
+      L3_SYSTEM_DB_USER: ${L3_DB_USER}
+      L3_SYSTEM_DB_PWD: ${L3_DB_PWD}
+      L3_SYSTEM_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  mobile:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.service
+      args:
+        JAR: mobile-service/target/mobile-service-0.1.0-m0.jar
+        APP_NAME: mobile-service
+    container_name: l3-mobile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8193"
+    environment:
+      TZ: Asia/Shanghai
+      L3_JWT_SECRET: ${L3_JWT_SECRET}
+      L3_MOBILE_DB_URL: ${L3_DB_URL}
+      L3_MOBILE_DB_USER: ${L3_DB_USER}
+      L3_MOBILE_DB_PWD: ${L3_DB_PWD}
+
+      L3_MOBILE_UPSTREAM_LEAK: http://leak:8184/vdms
+      L3_MOBILE_UPSTREAM_EQUIP: http://equip:8188/vdms
+      L3_MOBILE_UPSTREAM_ROUTING: http://routing:8185/vdms
+      L3_MOBILE_CORS_ORIGINS: ${L3_WEB_ORIGIN}
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: l3-nginx
+    restart: unless-stopped
+    depends_on:
+      - gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+      - ./static:/usr/share/nginx/html:ro
+
+volumes:
+  mysql-data:
+  file-upload:
+  mapping-data:

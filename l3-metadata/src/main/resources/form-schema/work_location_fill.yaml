@@ -1,0 +1,28 @@
+formId: "work_location_fill"
+title: "漏点定位现场回填"
+fields:
+  - key: "locationResult"
+    type: "text"
+    label: "定位结果"
+    required: true
+    multiline: true
+    maxLength: 500
+  - key: "precisePosition"
+    type: "text"
+    label: "精确位置描述"
+    multiline: true
+    maxLength: 255
+  - key: "limitHour"
+    type: "number"
+    label: "定位时限"
+    unit: "小时"
+    min: 0
+    decimals: 0
+  - key: "photos"
+    type: "photo"
+    label: "现场照片"
+    maxCount: 3
+  - key: "videos"
+    type: "video"
+    label: "现场视频"
+    maxCount: 1

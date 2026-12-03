@@ -1,0 +1,70 @@
+schemaVersion: "1.0"
+kind: mapping
+id: demo-event
+version: 1
+updatedAt: 2026-11-25
+
+source:
+  datasource: demo_pipe
+  table: demo_event
+  idColumn: Demo_ID
+
+projection:
+  - { field: id,            column: Demo_ID,         alias: eventId }
+  - { field: sourceId,      column: Demo_Source,     alias: sourceId }
+  - { field: description,   column: Demo_Des,        alias: eventDes }
+  - { field: address,       column: Demo_Addr,       alias: eventAddr }
+  - { field: eventLevel,    column: Demo_Level,      alias: eventLevel }
+  - { field: registeredAt,  column: Demo_Reg_Time,   alias: regTime }
+  - { field: regState,      column: Demo_Is_Reg,     alias: isReg }
+  - { field: location.lon,  column: Demo_Addr_X,     alias: eventAddrX }
+  - { field: location.lat,  column: Demo_Addr_Y,     alias: eventAddrY }
+  - { field: batchNum,      column: Demo_Batch,      alias: batchNum }
+  - { field: reportedAt,    column: Demo_Create_Time, alias: createTime }
+  - { field: reporterPhone, column: Demo_User_Tel,   alias: userTelphone }
+  - { field: video,         column: Demo_Video,      alias: video }
+  - { field: image,         column: Demo_Image,      alias: image }
+  - { field: reason,        column: Demo_Reason,     alias: eventReason }
+  - { field: limitTime,     column: Demo_Limit_Time, alias: limitTime }
+  - { field: sentAt,        column: Demo_Send_Time,  alias: sendTime }
+
+derived:
+  - field: reporter
+    alias: reporter
+    sql: |
+      (select u.REALNAME from demo_event_ref r
+         join sys_user u on u.ID = r.Demo_User_ID
+         where r.Demo_Ref_ID = demo_event.Demo_ID and r.Demo_User_ID is not null
+         limit 1)
+
+
+
+filters:
+  - key: regState
+    when: ABSENT
+    sql: "Demo_Is_Reg in (1,2)"
+  - key: regState
+    when: PRESENT
+    sql: "Demo_Is_Reg = ?"
+    bind: [regState]
+  - key: keyword
+    when: PRESENT
+    sql: "(Demo_ID like ? or Demo_Des like ?)"
+    bind: [keywordLike, keywordLike]
+  - key: sourceId
+    when: PRESENT
+    sql: "Demo_Source = ?"
+    bind: [sourceId]
+
+orderBy:
+  default: "Demo_Reg_Time desc, Demo_ID desc"
+  WAIT_REG: "Demo_Create_Time desc, Demo_ID desc"
+  REJECTED: "Demo_Create_Time desc, Demo_ID desc"
+  DISPATCHED: "Demo_Send_Time desc, Demo_ID desc"
+
+pagination:
+  sql: "limit ? offset ?"
+  bind: [limit, offset]
+
+count:
+  sql: "select count(1) from ${table} where 1=1"

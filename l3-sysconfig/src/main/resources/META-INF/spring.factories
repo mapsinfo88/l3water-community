@@ -1,0 +1,4 @@
+# Spring Boot 3.2 的 EnvironmentPostProcessor 走 spring.factories 发现
+# （.imports 只用于 AutoConfiguration，放在那里不生效 —— 2026-11-19 实测）
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.l3water.sysconfig.SysConfigEnvironmentPostProcessor

@@ -1,0 +1,26 @@
+server:
+  port: 8189
+  servlet:
+    context-path: /vdms
+spring:
+  application:
+    name: kpi-service
+kpi:
+  datasource:
+    url: ${L3_KPI_DB_URL:}
+    username: ${L3_KPI_DB_USER:}
+    password: ${L3_KPI_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+l3:
+  jwt:
+
+    secret: ${L3_JWT_SECRET:}
+  kpi:
+    cors:
+
+      allowed-origins: ${L3_KPI_CORS_ORIGINS:none}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

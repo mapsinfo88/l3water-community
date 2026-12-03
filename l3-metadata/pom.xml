@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-metadata</artifactId>
+  <name>l3-metadata</name>
+  <packaging>jar</packaging>
+  <description>
+    元数据中枢（低代码能力域的唯一真源）。
+
+    职责：表单 Schema 等「配置即产品」的东西集中在这里，服务端与多端共用一份。
+    本模块先落能力域 B（表单）：FormSchema + FieldSchemaProvider。
+
+    依赖取舍：只依赖 snakeyaml，**不依赖 Spring**——
+    这样 provider 能被任何服务引用，也能在离线脚本里跑（生成/校对表单）。
+    与 l3-connector 同一套取舍：只放"数据与翻译"，不放装配。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

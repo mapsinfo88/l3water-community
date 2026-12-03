@@ -1,0 +1,1625 @@
+openapi: 3.0.3
+info:
+  title: L3 Dispatch API
+  version: 0.1.0-rpt1
+  description: L3 Dispatch API
+servers:
+  - url: /
+    description: 同源部署；/vdms/event/**、/vdms/alarmInfo/**、/vdms/dispatchReport/** 由 api-gateway 8180 分流 dispatch-service 8187
+tags:
+  - name: dispatch-event
+    description: 事件受理（立案/不予立案/坐标回填/巡检上报）
+  - name: dispatch-alarm
+    description: 报警转事件与归档（批量）
+  - name: dispatch-report
+    description: 抢修/停水月报（裸对象 + xls 导出）
+x-l3-origin: verified
+paths:
+  /vdms/event/locationEventAddr:
+    post:
+      operationId: dispatch.event.locationEventAddr
+      tags:
+        - dispatch-event
+      summary: 地图选点回填事件坐标
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/EventController.java:201
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 只 update Event_Addr_X/Y 两列。三个参数任一为空 → {"result":"fail","message":"参数有误"}； 更新 0 行 → "操作失败"；异常 → "异常"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - eventId
+                - x
+                - y
+              properties:
+                eventId:
+                  type: string
+                  description: 事件 ID（Event.Event_ID）
+                x:
+                  type: string
+                  description: 地址坐标 X（double 字符串）
+                y:
+                  type: string
+                  description: 地址坐标 Y（double 字符串）
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    description: 仅 fail 时出现
+              examples:
+                成功:
+                  value:
+                    result: success
+                参数有误:
+                  value:
+                    result: fail
+                    message: 参数有误
+                更新零行:
+                  value:
+                    result: fail
+                    message: 操作失败
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/doRegEvent:
+    post:
+      operationId: dispatch.event.doRegEvent
+      tags:
+        - dispatch-event
+      summary: 执行立案（批量）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/EventController.java:296
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - eventIdString
+              properties:
+                eventIdString:
+                  type: string
+                  description: 逗号分隔的事件 ID 列表
+                eventLevel:
+                  type: string
+                  description: 事件等级（可选）
+                eventReason:
+                  type: string
+                  description: 立案原因（可选）
+                limitTime:
+                  type: integer
+                  description: 处置时限（可选）
+                sendType:
+                  type: string
+                  description: 派单类型（可选）
+      responses:
+        "200":
+          description: 纯文本
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum:
+                  - success
+                  - error
+              examples:
+                成功:
+                  value: success
+                失败:
+                  value: error
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/doNotRegEvent:
+    post:
+      operationId: dispatch.event.doNotRegEvent
+      tags:
+        - dispatch-event
+      summary: 不予立案（批量）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/EventController.java:320
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 doRegEvent 同构，Is_Reg=-1（EnumEventRegState.NO_REG 未立案）。同样回纯文本
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - eventIdString
+              properties:
+                eventIdString:
+                  type: string
+                eventLevel:
+                  type: string
+                eventReason:
+                  type: string
+                limitTime:
+                  type: integer
+                sendType:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum:
+                  - success
+                  - error
+              examples:
+                成功:
+                  value: success
+                失败:
+                  value: error
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/reportEvent:
+    post:
+      operationId: dispatch.event.reportEvent
+      tags:
+        - dispatch-event
+      summary: 巡检上报事件（移动端）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/EventController.java:355
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - userId
+              properties:
+                eventDes:
+                  type: string
+                  description: 事件描述
+                eventAddr:
+                  type: string
+                  description: 详细地址
+                eventAddrX:
+                  type: string
+                eventAddrY:
+                  type: string
+                batchNum:
+                  type: string
+                  description: 已有附件批次号；空则新建
+                userId:
+                  type: string
+                  description: 上报人（巡检员）
+                fileNames:
+                  type: string
+                  description: 逗号分隔的照片文件名
+                videoFileNames:
+                  type: string
+                  description: 可选，逗号分隔的视频文件名；与 fileNames 共用批次目录，至少一项非空
+                sourceId:
+                  type: string
+                  description: 可选，默认 4=巡检数据上报；白名单 1 设备报警 / 2 漏控信息 / 3 客服系统 / 4 巡检上报。非法值回 fail
+                eventReason:
+                  type: string
+                  description: 可选，写 Event_Reason；移动端用来区分稽查上报/测漏上报/养护上报
+      responses:
+        "200":
+          description: result 信封
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+              examples:
+                成功:
+                  value:
+                    result: success
+                附件名为空:
+                  value:
+                    result: fail
+                    message: fileNames不能为空
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmInfo/makeEvent:
+    post:
+      operationId: dispatch.alarm.makeEvent
+      tags:
+        - dispatch-alarm
+      summary: 勾选报警生成事件（批量）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/AlarmInfoController.java:96
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - selectedId
+              properties:
+                selectedId:
+                  type: string
+                  description: 逗号分隔的 alarminfo.ID 列表
+      responses:
+        "200":
+          description: result 信封
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+              examples:
+                成功:
+                  value:
+                    result: success
+                空勾选:
+                  value:
+                    result: fail
+                    message: 未选择报警记录
+                异常:
+                  value:
+                    result: fail
+                    message: 异常
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmInfo/doFile:
+    post:
+      operationId: dispatch.alarm.doFile
+      tags:
+        - dispatch-alarm
+      summary: 报警归档（批量）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/AlarmInfoController.java:143
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - selectedId
+              properties:
+                selectedId:
+                  type: string
+      responses:
+        "200":
+          description: result 信封
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+              examples:
+                成功:
+                  value:
+                    result: success
+                异常:
+                  value:
+                    result: fail
+                    message: 异常
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/dispatchReport/report/users:
+    get:
+      operationId: dispatch.report.users
+      tags:
+        - dispatch-report
+      summary: 月报人员下拉（裸数组）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/DispatchReportController.java:49
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 裸数组
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ID:
+                      type: string
+                    REALNAME:
+                      type: string
+                    USERNAME:
+                      type: string
+              examples:
+                两名人员:
+                  value:
+                    - ID: 11111111-2222-4333-8444-555555555555
+                      REALNAME: 张巡
+                      USERNAME: zhangxun01
+                    - ID: aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee
+                      REALNAME: "44"
+                      USERNAME: user44
+                空表:
+                  value: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/dispatchReport/report/repair/info:
+    get:
+      operationId: dispatch.report.repairInfo
+      tags:
+        - dispatch-report
+      summary: 抢修月报数据（裸对象，key 即 xls 模板占位符）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/DispatchReportController.java:98
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 同上
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 同上
+        - name: userName
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 直接回填进 reportUser
+      responses:
+        "200":
+          description: 裸对象
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  totalCount1:
+                    type: integer
+                  countByDiameter1:
+                    type: integer
+                  countByDiameter2:
+                    type: integer
+                  countByDiameter3:
+                    type: integer
+                  countByDiameter4:
+                    type: integer
+                  countByDiameter5:
+                    type: integer
+                  countByDiameter6:
+                    type: integer
+                  countByMateial:
+                    type: integer
+                  countByMateia2:
+                    type: integer
+                  countByMateia3:
+                    type: integer
+                  countByMateia4:
+                    type: integer
+                  countByMateia5:
+                    type: integer
+                  countByMateia6:
+                    type: integer
+                  countByMaterial:
+                    type: integer
+                    description: 规范拼写（Q4 新增，与 countByMateial 同值）—— 服务端双套键并存返回
+                  countByMaterial2:
+                    type: integer
+                    description: 规范拼写（Q4 新增，与 countByMateia2..6 同值）—— 前端按规范键生成类型
+                  countByMaterial3:
+                    type: integer
+                  countByMaterial4:
+                    type: integer
+                  countByMaterial5:
+                    type: integer
+                  countByMaterial6:
+                    type: integer
+                  countByReason1:
+                    type: integer
+                  countByReason2:
+                    type: integer
+                  countByReason3:
+                    type: integer
+                  countByReason4:
+                    type: integer
+                  countByReason5:
+                    type: integer
+                  countByReason6:
+                    type: integer
+                  countByReason7:
+                    type: integer
+                  countByReason8:
+                    type: integer
+                  countByReason9:
+                    type: integer
+                  startTime:
+                    type: string
+                    nullable: true
+                  endTime:
+                    type: string
+                    nullable: true
+                  reportUser:
+                    type: string
+                    nullable: true
+                  reportDate:
+                    type: string
+                    description: yyyy年MM月dd日（服务端现算，不接受入参）
+              examples:
+                一个月有抢修:
+                  value:
+                    totalCount1: 107
+                    countByDiameter1: 7
+                    countByDiameter2: 4
+                    countByMateial: 8
+                    countByMateia2: 0
+                    countByMateia3: 2
+                    countByMateia4: 0
+                    countByMateia5: 0
+                    countByMateia6: 0
+                    countByMaterial: 8
+                    countByMaterial2: 0
+                    countByMaterial3: 2
+                    countByMaterial4: 0
+                    countByMaterial5: 0
+                    countByMaterial6: 0
+                    countByReason1: 1
+                    countByReason2: 0
+                    countByReason3: 1
+                    countByReason4: 2
+                    countByReason5: 1
+                    countByReason6: 3
+                    countByReason7: 0
+                    countByReason8: 1
+                    countByReason9: 0
+                    startTime: "2026-10-01"
+                    endTime: "2026-10-31"
+                    reportUser: 张巡
+                    reportDate: 2026年10月31日
+                本期无数据:
+                  value:
+                    totalCount1: 0
+                    countByDiameter1: 0
+                    countByDiameter2: 0
+                    countByMateial: 0
+                    countByMateia2: 0
+                    countByMateia3: 0
+                    countByMateia4: 0
+                    countByMateia5: 0
+                    countByMateia6: 0
+                    countByMaterial: 0
+                    countByMaterial2: 0
+                    countByMaterial3: 0
+                    countByMaterial4: 0
+                    countByMaterial5: 0
+                    countByMaterial6: 0
+                    countByReason1: 0
+                    countByReason2: 0
+                    countByReason3: 0
+                    countByReason4: 0
+                    countByReason5: 0
+                    countByReason6: 0
+                    countByReason7: 0
+                    countByReason8: 0
+                    countByReason9: 0
+                    startTime: null
+                    endTime: null
+                    reportUser: null
+                    reportDate: 2026年10月31日
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/dispatchReport/report/repair/download:
+    get:
+      operationId: dispatch.report.repairDownload
+      tags:
+        - dispatch-report
+      summary: 抢修月报导出 xls
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/DispatchReportController.java:59
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: xls 二进制（OLE2）
+          content:
+            application/vnd.ms-excel:
+              schema:
+                type: string
+                format: binary
+              examples:
+                一份抢修月报:
+                  value: "ÐÏ\x11à¡±\x1Aá"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/dispatchReport/report/stopWater/info:
+    get:
+      operationId: dispatch.report.stopWaterInfo
+      tags:
+        - dispatch-report
+      summary: 停水（供水）月报数据（裸对象）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/DispatchReportController.java:176
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userName
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸对象
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  totalCount1:
+                    type: integer
+                  totalCount2:
+                    type: integer
+                  totalCount3:
+                    type: integer
+                  totalCount4:
+                    type: integer
+                  countByArea1:
+                    type: integer
+                  countByArea2:
+                    type: integer
+                  countByArea3:
+                    type: integer
+                  countByArea4:
+                    type: integer
+                  countByArea5:
+                    type: integer
+                  countByArea6:
+                    type: integer
+                  countByArea7:
+                    type: integer
+                  countByArea8:
+                    type: integer
+                  countByLastHour1:
+                    type: integer
+                  countByLastHour2:
+                    type: integer
+                  countByLastHour3:
+                    type: integer
+                  countByLastHour4:
+                    type: integer
+                  countByReason1:
+                    type: integer
+                  countByReason2:
+                    type: integer
+                  countByReason3:
+                    type: integer
+                  countByReason4:
+                    type: integer
+                  countByReason5:
+                    type: integer
+                  countByReason6:
+                    type: integer
+                  startTime:
+                    type: string
+                    nullable: true
+                  endTime:
+                    type: string
+                    nullable: true
+                  reportUser:
+                    type: string
+                    nullable: true
+                  reportDate:
+                    type: string
+              examples:
+                一个月有停水:
+                  value:
+                    totalCount1: 70
+                    totalCount2: 0
+                    totalCount3: 23
+                    totalCount4: 3
+                    countByArea1: 1
+                    countByArea2: 2
+                    countByArea3: 12
+                    countByArea4: 0
+                    countByArea5: 0
+                    countByArea6: 0
+                    countByArea7: 5
+                    countByArea8: 0
+                    countByLastHour1: 20
+                    countByLastHour2: 0
+                    countByLastHour3: 0
+                    countByLastHour4: 3
+                    countByReason1: 12
+                    countByReason2: 7
+                    countByReason3: 9
+                    countByReason4: 5
+                    countByReason5: 0
+                    countByReason6: 6
+                    startTime: "2026-10-01"
+                    endTime: "2026-10-31"
+                    reportUser: 李检
+                    reportDate: 2026年10月31日
+                本期无数据:
+                  value:
+                    totalCount1: 0
+                    totalCount2: 0
+                    totalCount3: 0
+                    totalCount4: 0
+                    countByArea1: 0
+                    countByArea2: 0
+                    countByArea3: 0
+                    countByArea4: 0
+                    countByArea5: 0
+                    countByArea6: 0
+                    countByArea7: 0
+                    countByArea8: 0
+                    countByLastHour1: 0
+                    countByLastHour2: 0
+                    countByLastHour3: 0
+                    countByLastHour4: 0
+                    countByReason1: 0
+                    countByReason2: 0
+                    countByReason3: 0
+                    countByReason4: 0
+                    countByReason5: 0
+                    countByReason6: 0
+                    startTime: null
+                    endTime: null
+                    reportUser: null
+                    reportDate: 2026年10月31日
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/dispatchReport/report/stopWater/download:
+    get:
+      operationId: dispatch.report.stopWaterDownload
+      tags:
+        - dispatch-report
+      summary: 停水月报导出 xls
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/DispatchReportController.java:120
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: xls 二进制（OLE2）
+          content:
+            application/vnd.ms-excel:
+              schema:
+                type: string
+                format: binary
+              examples:
+                一份停水月报:
+                  value: "ÐÏ\x11à¡±\x1Aá"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/listPage:
+    post:
+      operationId: dispatch.event.listPage
+      tags:
+        - dispatch-event
+      summary: 可派工事件列表（分页；派工入口选事件用）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/webapp/WEB-INF/views/dispatch/waitEvent.jsp:30
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters: []
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                keyword:
+                  type: string
+                  description: 覆盖事件ID与事件描述，可空
+                isReg:
+                  type: integer
+                  description: 1=已受理未派单(可派工) 2=已派单；缺省=已受理全部；0=待立案 / -1=已不予立案（缺省仍 in (1
+                  2)）: null
+                page:
+                  type: integer
+                  default: 1
+                  description: 1-based 页码
+                pageSize:
+                  type: integer
+                  default: 20
+      responses:
+        "200":
+          description: "{code,msg,data:{dataList,total}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 8
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            eventId:
+                              type: string
+                              description: 事件 ID（Event.Event_ID）
+                            sourceId:
+                              type: string
+                              description: 事件来源（1=监测报警 4=巡检上报）
+                            eventDes:
+                              type: string
+                              description: 事件描述
+                            eventAddr:
+                              type: string
+                              nullable: true
+                            eventLevel:
+                              type: string
+                              nullable: true
+                            regTime:
+                              type: string
+                              nullable: true
+                              description: 受理(立案)时间
+                            isReg:
+                              type: integer
+                              description: 1=未派单(可派工) 2=已派单
+                            eventAddrX:
+                              type: number
+                              nullable: true
+                            eventAddrY:
+                              type: number
+                              nullable: true
+                            batchNum:
+                              type: string
+                              nullable: true
+              examples:
+                成功（真实库样本）:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      total: 8
+                      dataList:
+                        - eventId: e50976e900000cc0
+                          sourceId: "1"
+                          eventDes: 10号井的压力超出范围(-5)
+                          eventAddr: 10号井
+                          eventLevel: "1"
+                          regTime: "2016-09-02T07:08:42.330+00:00"
+                          isReg: 1
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/audit:
+    get:
+      operationId: dispatch.event.audit
+      tags:
+        - dispatch-event
+      summary: 事件流转审计记录（按 eventId 查）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；dispatch-service EventController（真库验证，行字段照后端实际返回）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: eventId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: 事件 ID（Event.Event_ID）
+      responses:
+        "200":
+          description: "{code,msg,data:{dataList:[...]}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: ""
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            event_id:
+                              type: string
+                            action:
+                              type: string
+                            from_state:
+                              type: string
+                              nullable: true
+                            to_state:
+                              type: string
+                              nullable: true
+                            operator_id:
+                              type: string
+                              nullable: true
+                            operator_name:
+                              type: string
+                              nullable: true
+                            reason:
+                              type: string
+                              nullable: true
+                            oper_time:
+                              type: string
+                              nullable: true
+              examples:
+                成功（真库样本形态）:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: 1
+                          event_id: e50976e900000cc0
+                          action: 立案
+                          from_state: "0"
+                          to_state: "1"
+                          operator_id: u001
+                          operator_name: 张巡
+                          reason: 压力异常
+                          oper_time: "2026-11-14 10:00:00"
+                空列表:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/attachments:
+    get:
+      operationId: dispatch.event.attachments
+      tags:
+        - dispatch-event
+      summary: 事件附件清单（按 batchNum 查）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；dispatch-service EventController（真库验证，行字段来自 db.attachment）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 新增（事件工作台）：按附件批次号取该事件的附件清单，详情抽屉与派工前的材料核对用。 来源为 dispatch-service 实装、真库验证，GET /vdms/event/attachments?batchNum= 回 {code:0,msg:"",data:{dataList:[...]}}。行字段来自 db.attachment，按后端实际返回的列名风格写 schema（首字母大写的下划线列名）：Id,Batch_Num,File_Name,File_Suffixes,Path,From_User,Create_Time， 不做驼峰化。与 /vdms/event/listPage 同款：读接口，三变体（裸路径/.do/.mvc）都可用、GET/POST 都收； 本契约按 GET 登记。按契约只追加，不改上文任何既有 path 的路径、operationId 或原句
+      parameters:
+        - name: batchNum
+          in: query
+          required: true
+          schema:
+            type: string
+          description: 附件批次号（reportEvent 生成，形如 yyyyMMddHHmmss）
+      responses:
+        "200":
+          description: "{code,msg,data:{dataList:[...]}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: ""
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            Id:
+                              type: integer
+                            Batch_Num:
+                              type: string
+                            File_Name:
+                              type: string
+                            File_Suffixes:
+                              type: string
+                              nullable: true
+                            Path:
+                              type: string
+                            From_User:
+                              type: string
+                              nullable: true
+                            Create_Time:
+                              type: string
+                              nullable: true
+              examples:
+                成功（真库样本形态）:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Id: 1
+                          Batch_Num: "20261114100000"
+                          File_Name: 现场照片
+                          File_Suffixes: .jpg
+                          Path: 2026/11/14/20261114100000/xx.jpg
+                          From_User: 张巡
+                          Create_Time: "2026-11-14 10:00:00"
+                空列表:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/attachments/add:
+    post:
+      operationId: dispatch.event.attachments.add
+      tags:
+        - dispatch-event
+      summary: 按批次追加附件元数据（只写 db.attachment，不搬文件字节）
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；字段拼法照 dispatch-service EventController.saveFiles / JdbcDispatchQuery.insertAttachment
+      x-l3-legacy-call-site: 无（ 新增端点；前端 api/file.ts 原走 file-service 的 productdata.attachment，不落本表）
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                batchNum:
+                  type: string
+                  description: 附件批次号；空则服务端生成 yyyyMMddHHmmss 并在响应回传
+                fileNames:
+                  type: string
+                  description: 逗号分隔的文件名；为空直接回 fail 且不落库
+                userId:
+                  type: string
+                  description: 可选，写 From_User
+      responses:
+        "200":
+          description: "{result,message}（成功额外回 batchNum）"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+                    description: 仅 fail 时出现
+                  batchNum:
+                    type: string
+                    description: 仅 success 时出现
+              examples:
+                成功:
+                  value:
+                    result: success
+                    batchNum: "20261114103000"
+                缺少附件名:
+                  value:
+                    result: fail
+                    message: fileNames不能为空
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/event/attachments/delete:
+    post:
+      operationId: dispatch.event.attachments.delete
+      tags:
+        - dispatch-event
+      summary: 按 Id 删除一行附件元数据
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；dispatch-service EventAttachmentController / JdbcDispatchQuery.deleteAttachmentById
+      x-l3-legacy-call-site: 无（ 新增端点）
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - id
+              properties:
+                id:
+                  type: string
+                  description: db.attachment.Id
+      responses:
+        "200":
+          description: "{result,message}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum:
+                      - success
+                      - fail
+                  message:
+                    type: string
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 删除成功
+                参数为空:
+                  value:
+                    result: fail
+                    message: id不能为空
+                删不到:
+                  value:
+                    result: fail
+                    message: 附件不存在或已删除
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/alarmInfo/listPage:
+    get:
+      operationId: dispatch.alarm.listPage
+      tags:
+        - dispatch-alarm
+      summary: 报警受理分页（读 productdata 真源）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: dispatch-service AlarmPageController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: integer
+            description: 留空=全部（不限定状态，配合默认最近60秒窗口）；0=未处理(null)，1=已归档，2=已生成事件
+        - name: alarmTimeStart
+          in: query
+          schema:
+            type: string
+            description: 覆盖参数：Alarm_Time>=，给定才生效（默认最近60秒窗口）
+        - name: alarmTimeEnd
+          in: query
+          schema:
+            type: string
+            description: 覆盖参数：Alarm_Time<=，给定才生效（默认最近60秒窗口）
+      responses:
+        "200":
+          description: "{code,msg,data:{dataList,total}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      total:
+                        type: integer
+                        example: 320435
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      total: 320435
+                      dataList:
+                        - ID: 1802900
+                          Alarm_Code: c24
+                          Alarm_Name: 某加压站
+                          Alarm_Item: 出水压力
+                          Alarm_Time: "2026-10-30 21:20:31.022"
+                          Alarm_Value: -0.86
+                          Alarm_Status: null
+                降级:
+                  value:
+                    code: 0
+                    msg: 报警数据源不可用，已降级为空列表
+                    data:
+                      dataList: []
+                      total: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null

@@ -1,0 +1,106 @@
+schemaVersion: "1.0"
+kind: mapping
+id: demo-work-order
+
+version: 2
+updatedAt: 2026-12-01
+
+source:
+  datasource: demo_pipe
+
+  table: "${table}"
+
+writes:
+  update: "update ${table} set ${assignments} where ${pk} = ?"
+  insert: "insert into ${table} (${columns}) values (${placeholders})"
+
+  attachmentInsert: >
+    insert into attachment
+      (Id, Batch_Num, File_Name, File_Suffixes, Path, From_User, Create_Time)
+      values (?,?,?,?,?,?,?)
+
+
+  eventSendWithType: "update demo_event set Demo_Send_Time = ?, Demo_Send_Type = ?, Demo_Is_Reg = 2 where Demo_ID = ?"
+  eventSendNoType: "update demo_event set Demo_Send_Time = ?, Demo_Is_Reg = 2 where Demo_ID = ?"
+  eventFinishTime: "update demo_event set Demo_Finish_Time = ? where Demo_ID = ?"
+
+  cutWaterReasonDelete: "delete from demo_cut_reason where Demo_Cut_ID = ?"
+  cutWaterReasonInsert: "insert into demo_cut_reason (Demo_Cut_ID, Demo_Cut_Reason) values (?, ?)"
+
+queries:
+  attachmentNames: "select File_Name from attachment where Batch_Num = ? order by File_Name"
+
+domains:
+  demo_leak:   { table: demo_work_leak,   pk: Demo_Leak_ID,    addr: Demo_Addr,
+                 pkKey: Leak_ID,          addrKey: Leak_addr,   limitKey: Leak_Limit_Time }
+  demo_equip:  { table: demo_work_equip,  pk: Demo_Form_ID,    addr: Demo_Addr,
+                 pkKey: RepairForm_ID,    addrKey: Addr,        limitKey: Repaired_Limit }
+  demo_repair: { table: demo_work_repair, pk: Demo_Repair_ID,  addr: Demo_Addr,
+                 pkKey: Repair_ID,        addrKey: Addr,        limitKey: Repair_LimitTime }
+  demo_water:  { table: demo_work_water,  pk: Demo_Water_ID,   addr: Demo_Addr,
+                 pkKey: RiunWateForm_ID,  addrKey: Addr,        limitKey: LimitTime }
+  demo_locate: { table: demo_work_locate, pk: Demo_Loc_ID,     addr: Demo_Loc_Addr,
+                 pkKey: Location_ID,      addrKey: Location_Addr, limitKey: Limit_Hour }
+  demo_supply: { table: demo_work_supply, pk: Demo_Supply_ID,  addr: Demo_Addr,
+                 pkKey: CutWater_ID,      addrKey: Addr,        limitKey: Plan_End_Time }
+
+projection:
+  - { column: "t.*" }
+  - { column: "t.${pk}",         alias: "${pkKey}" }
+  - { column: "t.Demo_Code",     alias: "Code" }
+  - { column: "t.Demo_State",    alias: "Task_State" }
+  - { column: "t.Demo_Send_Time", alias: "Send_Time" }
+  - { column: "t.${addr}",       alias: "${addrKey}" }
+
+  - { column: "NULL",            alias: "${limitKey}" }
+
+derived:
+  - field: operatorName
+    alias: OperatorName
+    sql: "(select REALNAME from sys_user where ID = t.Demo_Operator)"
+
+filters:
+  - key: taskStatuses
+    when: PRESENT
+    expand: true
+    sql: "Demo_State in (${slots})"
+    bind: [taskStatuses]
+  - key: startTime
+    when: PRESENT
+    sql: "Demo_Send_Time >= ?"
+    bind: [startTime]
+  - key: endTime
+    when: PRESENT
+    sql: "Demo_Send_Time <= ?"
+    bind: [endTime]
+  - key: keyword
+    when: PRESENT
+
+    sql: "(${pk} like ? or ${addr} like ? or Demo_Code like ?)"
+    bind: [keywordLike, keywordLike, keywordLike]
+  - key: operators
+    when: PRESENT
+    expand: true
+    sql: "Demo_Operator in (${slots})"
+    bind: [operators]
+
+orderBy:
+
+  default: "Demo_Send_Time desc, ${pk} desc"
+
+pagination:
+  sql: "limit ? offset ?"
+  bind: [limit, offset]
+
+count:
+  sql: "select count(*) from ${table} where 1=1"
+
+detail:
+  extraProjection:
+    - { column: "t.Demo_Batch", alias: batch_num }
+
+    - { column: "t.Demo_Finish_Time", alias: "Finish_Time" }
+    - { column: "NULL", alias: "Process_ID" }
+
+  where: "${pk} = ?"
+  bind: [id]

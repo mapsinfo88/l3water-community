@@ -1,0 +1,27 @@
+formId: "task_complete"
+title: "处理结果"
+fields:
+  - key: "remark"
+    type: "text"
+    label: "处理说明"
+    required: true
+    multiline: true
+    maxLength: 500
+  - key: "pipeDiameter"
+    type: "number"
+    label: "管径"
+    unit: "mm"
+    min: 15
+    max: 2000
+  - key: "pipeMaterial"
+    type: "select"
+    label: "管材"
+    options:
+      - value: "CI"
+        label: "铸铁"
+      - value: "PE"
+        label: "PE"
+      - value: "ST"
+        label: "钢"
+      - value: "GS"
+        label: "镀锌"

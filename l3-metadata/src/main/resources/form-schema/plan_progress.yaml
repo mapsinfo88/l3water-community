@@ -1,0 +1,22 @@
+formId: "plan_progress"
+title: "计划任务进度"
+fields:
+  - key: "finishRatie"
+    type: "number"
+    label: "完成率"
+    unit: "%"
+    min: 0
+    max: 100
+    decimals: 0
+  - key: "notFinishRatie"
+    type: "number"
+    label: "未完成率"
+    unit: "%"
+    min: 0
+    max: 100
+    decimals: 0
+  - key: "undoneReason"
+    type: "text"
+    label: "未完成原因"
+    multiline: true
+    maxLength: 255

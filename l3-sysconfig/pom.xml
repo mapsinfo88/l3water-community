@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-sysconfig</artifactId>
+  <name>l3-sysconfig</name>
+  <packaging>jar</packaging>
+  <description>
+    系统参数（sys_config）启动期注入：把库里的参数值作为 Spring PropertySource 注入，
+    覆盖 application.yml 的同名默认值。业务代码零改动（继续用 @Value / 标准配置项）。
+    库不可达时静默跳过，保留 yml 默认值 —— 参数能力不成为启动单点。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

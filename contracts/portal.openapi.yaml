@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: L3 portal API
+  version: 0.1.0-menu1
+  description: L3 portal API
+x-l3-origin: verified
+servers:
+  - url: /
+tags:
+  - name: login
+  - name: auth-bridge
+  - name: portal-todo
+    description: 门户待办聚合（经 bpm-adapter，proposed）
+paths:
+  /vdms/auth/login/doLogin:
+    post:
+      operationId: authBridge.doLogin
+      tags:
+        - auth-bridge
+      summary: 桥接登录（auth-portal-service）：同源校验 sys_user + 签发 JWT + 兼容两属性
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: anonymous
+      x-l3-legacy-call-site: 无（新接口，前端门户原型登录位预留）
+      x-l3-evidence: LoginController.java:53/62/74（sys_user 权威源 + SESSION_USER/DhccUser 两属性），实现 BE-AUTH-01
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/LoginForm"
+      responses:
+        "200":
+          description: 成功签发 token 并携带会话摘要；失败包络与 legacy 一致（HTTP 200 + code=1）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                success:
+                  summary: JWT 已签发，data 携带会话摘要与 token
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      token: eyJhbGciOiJIUzI1NiJ9.example
+                      tokenType: Bearer
+                      expiresIn: 43200
+                      user:
+                        id: "1001"
+                        userName: zhangsan
+                password-wrong:
+                  value:
+                    code: 1
+                    msg: 登录失败,用户名密码有误!
+                    data: null
+  /vdms/auth/login/doLogOut:
+    post:
+      operationId: authBridge.doLogOut
+      tags:
+        - auth-bridge
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: proposed
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: LoginController.java:82-87
+      responses:
+        "200":
+          description: 恒返回成功包络
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/auth/session/info:
+    get:
+      operationId: authBridge.sessionInfo
+      tags:
+        - auth-bridge
+      summary: 会话信息：由 JWT/Bearer 换取两属性摘要（user + wwis 侧身份），供新页刷新恢复
+      x-l3-origin: proposed
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: LoginController.java:62/74（两属性）；DhccUser 含 UserPo 与懒加载权限菜单
+      responses:
+        "200":
+          description: 有效会话返回两属性摘要（新服务统一 JSON）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                valid:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      user:
+                        id: "1001"
+                        userName: zhangsan
+                      dhccUser:
+                        userId: "1001"
+                        menuLoaded: true
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                expired:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/auth/menu/list:
+    get:
+      operationId: authBridge.menuList
+      tags:
+        - auth-bridge
+      summary: 菜单权限码（数据接口）：直接复用 system-service /vdms/system/menu/my（NB-SYS-08），auth-portal 仅做适配
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/authportal/web/AuthController.java:94-102
+      x-l3-note: 实现语义以接口定义为准
+      responses:
+        "200":
+          description: 当前用户可见菜单树（含权限码），供门户渲染与路由守卫。树形，children 递归；顶层 8 域带规范 code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - code: GIS
+                        domainCode: GIS
+                        name: 管网管理
+                        menuId: 977f359a-660d-40f2-9f25-1b3bf07009ff
+                        parentId: "0"
+                        url: ""
+                        icon: ""
+                        type: ""
+                        disabled: false
+                        orderNo: 0
+                        children: []
+                      - code: 0cb463de-669a-4771-9cc6-7210bdc995b0
+                        domainCode: 0cb463de-669a-4771-9cc6-7210bdc995b0
+                        name: 报警
+                        menuId: 0cb463de-669a-4771-9cc6-7210bdc995b0
+                        parentId: "0"
+                        children: []
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                expired:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/auth/todo/list:
+    get:
+      operationId: authBridge.todoList
+      tags:
+        - portal-todo
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/authportal/web/AuthController.java:111-123
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTodoListEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      - taskId: e18488f5-aabc-4fc5-9d7f-e1629f4798c4
+                        taskName: 测漏
+                        taskDefKey: UserTask29
+                        assignee: null
+                        procInstId: 88fb2162-ea24-4e26-9cf7-3b50b3693716
+                        procDefId: 2fea0365-42c3-11e6-a416-68f7283e3e8b
+                        createTime: "2026-11-03T12:22:14.960+00:00"
+                        businessKey: e3f730ae53904771
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: []
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                expired:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+components:
+  schemas:
+    LoginForm:
+      type: object
+      required:
+        - username
+        - userpwd
+      properties:
+        username:
+          type: string
+        userpwd:
+          type: string
+          format: password
+    CodeEnvelope:
+      type: object
+      description: "`CommonUtil.constructResponse` 的固定三字段包络"
+      required:
+        - code
+        - msg
+        - data
+      properties:
+        code:
+          type: integer
+        msg:
+          type: string
+        data:
+          nullable: true
+          description: 可为 null、对象或数组，逐接口不同
+    AuthTodoRow:
+      type: object
+      description: 键名是表列/引擎字段原样；没有流程版本号字段，别按旧样例的 processVersion 取
+      properties:
+        taskId:
+          type: string
+          description: 引擎任务 ID（UUID），办理动作要用的就是这个，前端不自己造
+        taskName:
+          type: string
+        taskDefKey:
+          type: string
+          description: 用户任务定义键（UserTaskNN），是区分流程环节的唯一可用键
+        assignee:
+          type: string
+          nullable: true
+        procInstId:
+          type: string
+          description: 流程实例 ID（UUID）
+        procDefId:
+          type: string
+          description: 流程定义 ID（UUID），不含版本
+        createTime:
+          type: string
+        businessKey:
+          type: string
+    AuthTodoListEnvelope:
+      description: |-
+        待办专用的 {code,msg,data} 包络：data 成功时是 AuthTodoRow 数组，
+        未登录走 401（不返回 code=1），下游 bpm-adapter 不可用时后端吞异常回 data:[]
+      allOf:
+        - $ref: "#/components/schemas/CodeEnvelope"
+        - type: object
+          properties:
+            data:
+              type: array
+              nullable: true
+              items:
+                $ref: "#/components/schemas/AuthTodoRow"
+              description: 无待办是 []，不是 null——两者前端都按空态处理

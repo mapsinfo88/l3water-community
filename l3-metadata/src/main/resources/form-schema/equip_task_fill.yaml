@@ -1,0 +1,15 @@
+formId: "equip_task_fill"
+title: "设施维护任务回填"
+fields:
+  - key: "finishRatie"
+    type: "number"
+    label: "任务是否完成（完成率）"
+    unit: "%"
+    min: 0
+    max: 100
+    decimals: 2
+  - key: "undoneReason"
+    type: "text"
+    label: "未完成原因"
+    multiline: true
+    maxLength: 255

@@ -1,0 +1,72 @@
+name: Community CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  community:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out backend
+        uses: actions/checkout@v4
+        with:
+          path: l3water
+      - name: Check out frontend and contract source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.L3_WEB_REPOSITORY || 'mapsinfo88/l3-web-community' }}
+          path: l3-web
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: l3water/**/pom.xml
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: l3-web/package.json
+          run_install: false
+      - name: Backend build and tests
+        working-directory: l3water
+        run: mvn -B -Pcommunity verify
+      - name: Public release gates
+        working-directory: l3water
+        run: |
+          node scripts/check-public-docs.mjs
+          node scripts/check-public-content.mjs
+          node scripts/check-public-allowlist.mjs --strict
+          node scripts/check-public-frontend-closure.mjs
+          node scripts/check-version-consistency.mjs
+          node --test scripts/test-migrations.mjs scripts/test-public-content.mjs scripts/test-public-allowlist.mjs scripts/test-public-frontend-closure.mjs scripts/test-version-consistency.mjs scripts/test-pack-release.mjs scripts/test-generate-sbom.mjs
+      - name: Install frontend dependencies
+        working-directory: l3-web
+        run: pnpm install --frozen-lockfile
+      - name: Collect SBOM inputs and verify committed inventories
+        working-directory: l3water
+        run: |
+          rm -f "$RUNNER_TEMP/backend-dependency-tree.txt"
+          mvn -B -Pcommunity \
+            org.apache.maven.plugins:maven-dependency-plugin:3.6.1:tree \
+            -DoutputType=text -DappendOutput=true \
+            -DoutputFile="$RUNNER_TEMP/backend-dependency-tree.txt"
+          cd ../l3-web
+          pnpm licenses list --prod --json > ../l3water/sbom/frontend-licenses.json
+          pnpm licenses list --json > ../l3water/sbom/frontend-all-licenses.json
+          cd ../l3water
+          node scripts/generate-sbom.mjs --backend-tree "$RUNNER_TEMP/backend-dependency-tree.txt"
+      - name: Frontend checks and production build
+        working-directory: l3-web
+        run: pnpm ci:offline

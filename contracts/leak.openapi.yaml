@@ -1,0 +1,2064 @@
+openapi: 3.0.3
+info:
+  title: L3 leak-service 契约（漏损域 13 条，leak-service:8184）
+  version: 0.1.0-leak8
+  description: L3 leak-service 契约（漏损域 13 条，leak-service:8184）
+servers:
+  - url: /
+tags:
+  - name: leak-state
+    description: 测漏状态（裸数组读）
+  - name: leak-plan
+  - name: leak-org
+    description: 人员选择（部门/测漏班组，裸数组）
+  - name: leak-flow
+    description: 流程判定与流程推进（判定 verified；推进 pending-bpm-adapter）
+  - name: leak-report
+    description: 测漏上报列表（A1 新增 JSON 出口；分页信封、Bearer 鉴权）
+paths:
+  /vdms/leak/leakstate.mvc:
+    get:
+      operationId: leak.leakstate
+      tags:
+        - leak-state
+      summary: 按月份+测漏人查测漏管线状态（裸数组）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:211
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: leaktime
+          in: query
+          required: true
+          description: 日期串，服务端取前 7 位作月份
+          schema:
+            type: string
+        - name: username
+          in: query
+          required: true
+          description: 测漏人 sys_user.UserName
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸数组（CLStatus 六字段：TaskId/LineObjID/LineStatus/LineColor/LineWidth/LeakTime）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - TaskId: 38416730-b665-490b-9256-3ef3350e8ec6
+                      LineObjID: L0001
+                      LineStatus: "1"
+                      LineColor: red
+                      LineWidth: "3"
+                      LeakTime: "2016-08-05 10:00:00"
+                empty:
+                  value: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/getLeakPlanDetailByLeakPlanId.mvc:
+    get:
+      operationId: leak.getLeakPlanDetailByLeakPlanId
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:492
+      parameters:
+        - name: leakPlanId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 裸对象（leakPlanId/planMan/planBeginTime(TimeString)/planEndTime(TimeString)/planMonth/leakTarget/leakContent/dealCondition/isSubmit/approveReason/processId/leakArea/leakLine/mapScope/generateTaskStatus/leakPlanCreateTime/finishTime）；查无 → 空体
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+              examples:
+                success:
+                  value:
+                    leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                    planMan: u1
+                    isSubmit: 2
+                    generateTaskStatus: 0
+                    mapScope: '{"linearea":"杨庄片区","linepoint":"1号线","polygon":[{"x":480012.5,"y":300112.3}]}'
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2UpdateLeakPlan.mvc:
+    post:
+      operationId: leak.go2UpdateLeakPlan
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:514
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanId
+              properties:
+                leakPlanId:
+                  type: string
+                planMan:
+                  type: string
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                planMonth:
+                  type: string
+                leakTarget:
+                  type: string
+                leakContent:
+                  type: string
+                leakArea:
+                  type: string
+                leakLine:
+                  type: string
+                mapScope:
+                  type: string
+                  description: 地图范围 JSON（linearea/linepoint/polyline|polygon，顶点为北京地方投影坐标）； 起修改可写
+                dealCondition:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本"修改成功"或"修改失败"
+          content:
+            text/plain:
+              examples:
+                成功:
+                  value: 修改成功
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/getUserListByDeptId.mvc:
+    post:
+      operationId: leak.getUserListByDeptId
+      tags:
+        - leak-org
+      summary: 部门→岗位→人员（裸数组，前端消费 id/realName）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1256
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - deptId
+              properties:
+                deptId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - id: u1
+                      realName: 张三
+                      userName: zhangsan
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/getLeakManGroupMemberByGroupId.mvc:
+    post:
+      operationId: leak.getLeakManGroupMemberByGroupId
+      tags:
+        - leak-org
+      summary: 测漏班组→组员（裸数组）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1603
+      x-l3-note: 同 getUserListByDeptId 的字段口径（id/realName/userName）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - groupId
+              properties:
+                groupId:
+                  type: string
+      responses:
+        "200":
+          description: 裸数组 [{id, realName, userName}]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+              examples:
+                success:
+                  value:
+                    - id: u2
+                      realName: 李四
+                      userName: lisi
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/getJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: leak.getJudgmentWorkFlowTaskId
+      tags:
+        - leak-flow
+      summary: 流程任务存在性判定（直写纯文本 "1"/"-1"）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:247
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskId
+              properties:
+                taskId:
+                  type: string
+      responses:
+        "200":
+          description: 纯文本 "1"（act_ru_task 存在）或 "-1"
+          content:
+            text/plain:
+              examples:
+                exists:
+                  value: "1"
+                missing:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/getBatchJudgmentWorkFlowTaskId.mvc:
+    post:
+      operationId: leak.getBatchJudgmentWorkFlowTaskId
+      tags:
+        - leak-flow
+      summary: 批量任务存在性判定（"1"/"-1"，任一缺失即 -1）
+      x-l3-origin: corrected
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/BaseController.java:271
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - taskIdsStr
+              properties:
+                taskIdsStr:
+                  type: string
+                  description: 逗号分隔 taskId
+      responses:
+        "200":
+          description: 纯文本 "1"/"-1"
+          content:
+            text/plain:
+              examples:
+                all-exist:
+                  value: "1"
+                any-missing:
+                  value: "-1"
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2LeakMobileTask.mvc:
+    post:
+      operationId: leak.go2LeakMobileTask
+      tags:
+        - leak-flow
+      summary: 移动端提交/完成测漏任务（submit 真写；finish 挂起）
+      x-l3-origin: corrected
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1635
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - operating
+                - leakTaskId
+                - leakPlanId
+                - taskId
+              properties:
+                operating:
+                  type: string
+                  description: submit 或 finish
+                leakTaskId:
+                  type: string
+                leakPlanId:
+                  type: string
+                taskId:
+                  type: string
+                taskStatus:
+                  type: string
+                finishRatie:
+                  type: string
+                notFinishRatie:
+                  type: string
+      responses:
+        "200":
+          description: "{result:success|fail,message}"
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                submit-ok:
+                  value:
+                    result: success
+                    message: 提交测漏任务信息成功！
+                param-error:
+                  value:
+                    result: fail
+                    message: 操作测漏信息失败！传入参数错误
+                finish-suspended:
+                  value:
+                    result: fail
+                    message: 操作测漏信息失败！该任务不属于你办理或传入TaskId值不正确！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2AddLeakPlan.mvc:
+    post:
+      operationId: leak.go2AddLeakPlan
+      tags:
+        - leak-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:428
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                planMan:
+                  type: string
+                planMonth:
+                  type: string
+                  description: 月份序号 1..12
+                planBeginTimeString:
+                  type: string
+                planEndTimeString:
+                  type: string
+                leakArea:
+                  type: string
+                  description: 位置（区域）
+                leakLine:
+                  type: string
+                  description: 测漏线路
+                leakTarget:
+                  type: string
+                  description: 测漏对象
+                leakContent:
+                  type: string
+                  description: 测漏内容（可空）
+                mapScope:
+                  type: string
+                  description: 地图选点 JSON（可空）
+                leakPlanId:
+                  type: string
+                operationId:
+                  type: string
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 添加测漏计划信息成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 添加测漏计划失败（流程未推进）：bpm-adapter 调用失败：Connection refused
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 添加测漏计划失败（业务写入失败，流程已回滚）：Duplicate entry for key 'PRIMARY'
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 添加测漏计划失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2SubmitLeakPlan.mvc:
+    post:
+      operationId: leak.go2SubmitLeakPlan
+      tags:
+        - leak-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:542
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanIdTaskIdJson
+              properties:
+                leakPlanIdTaskIdJson:
+                  type: string
+                  description: JSON 数组 [{leakPlanId,taskId}]
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 提交测漏计划信息成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 提交失败（流程未推进）：bpm-adapter 调用失败：Read timed out
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 提交失败（业务写入失败，流程已回滚）：计划不存在
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 提交失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2deleteLeakPlan.mvc:
+    post:
+      operationId: leak.go2deleteLeakPlan
+      tags:
+        - leak-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:603
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanIdTaskIdJson
+              properties:
+                leakPlanIdTaskIdJson:
+                  type: string
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 删除测漏计划信息成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 删除失败（流程未结束）：bpm-adapter 调用失败：Read timed out
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 删除失败（业务写入失败，流程已回滚）：计划不存在
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 删除失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2generateLeakTask.mvc:
+    post:
+      operationId: leak.go2generateLeakTask
+      tags:
+        - leak-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:663
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanId
+                - taskId
+              properties:
+                leakPlanId:
+                  type: string
+                taskId:
+                  type: string
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 生成测漏任务单成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 生成任务单失败（流程未推进）：bpm-adapter 调用失败：Read timed out
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 生成任务单失败（业务写入失败，流程已回滚）：计划不存在
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 生成任务单失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2ApprovalLeakPlan.mvc:
+    post:
+      operationId: leak.go2ApprovalLeakPlan
+      tags:
+        - leak-flow
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:813
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanIdTaskIdJson
+                - isSubmit
+              properties:
+                leakPlanIdTaskIdJson:
+                  type: string
+                isSubmit:
+                  type: string
+                approveReason:
+                  type: string
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 审批测漏计划信息成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 审批失败（流程未推进）：bpm-adapter 调用失败：Read timed out
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 审批失败（业务写入失败，流程已回滚）：计划不存在
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 审批失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/go2LeakTaskAllot.mvc:
+    post:
+      operationId: leak.go2LeakTaskAllot
+      tags:
+        - leak-flow
+      summary: 测漏任务分配（已接 bpm-adapter 8186）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:986
+      x-l3-note: 实现语义以接口定义为准
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - leakPlanIdleakTaskIdGzlTaskIdJson
+                - leakManId
+              properties:
+                leakPlanIdleakTaskIdGzlTaskIdJson:
+                  type: string
+                leakManId:
+                  type: string
+      responses:
+        "200":
+          description: 恒 HTTP 200；业务成败只看 result 字段。message 三态区分：① 引擎失败（流程未推进，业务未写）；② 业务失败（流程已回滚，业务未写）；③ 补偿待重放（业务未写但 terminate 也未成功，已写 leak_flow_compensation 供对账重放）
+          content:
+            application/json:
+              examples:
+                success:
+                  value:
+                    result: success
+                    message: 分配测漏任务成功！
+                engineFailure:
+                  value:
+                    result: fail
+                    message: 派工失败（流程未推进）：bpm-adapter 调用失败：Read timed out
+                businessFailure:
+                  value:
+                    result: fail
+                    message: 派工失败（业务写入失败，流程已回滚）：任务单不存在
+                compensationPending:
+                  value:
+                    result: fail
+                    message: 派工失败（业务写入失败，流程回滚未成功，已记补偿待重放）：terminate 返回 fail
+                suspended:
+                  value:
+                    result: fail
+                    message: 流程引擎未接入（bpm-adapter 待上线），操作未生效
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/report.mvc:
+    get:
+      operationId: leak.report
+      tags:
+        - leak-report
+      summary: 测漏上报列表（分页，A1 新增 JSON 出口）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1062-1105
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group 的主键）。可空；不传=不筛
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          description: 执行人 ID（sys_user 的主键，**不是姓名**）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data，data 内含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                    example: success
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            userId:
+                              type: string
+                            userName:
+                              type: string
+                              description: 登录名（sys_user.USERNAME）
+                            realName:
+                              type: string
+                              description: 真实姓名（sys_user.REALNAME）
+                            mobile:
+                              type: string
+                              nullable: true
+                            deptName:
+                              type: string
+                              nullable: true
+                              description: 真实部门名（sys_group.GROUPNAME）；关联不上为 null
+                            planMonth:
+                              type: integer
+                            totalTasks:
+                              type: integer
+                            finishedTasks:
+                              type: integer
+                            unfinishedTasks:
+                              type: integer
+                            planFinishRate:
+                              type: integer
+                              description: 完成率 0-100 整数
+                            lineSummary:
+                              type: object
+                              properties:
+                                total:
+                                  type: integer
+                                  description: 线路总点数
+                                finished:
+                                  type: integer
+                                  description: 已签到点数
+                                unfinished:
+                                  type: integer
+                            lines:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  lineName:
+                                    type: string
+                                    nullable: true
+                                  donePoints:
+                                    type: integer
+                                  undonePoints:
+                                    type: integer
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                        format: int64
+                      pages:
+                        type: integer
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - userId: a8994be5-c56b-400a-a850-6e2135daaf7c
+                          userName: zhangpeng
+                          realName: 张三
+                          mobile: "13800000000"
+                          deptName: 技术班
+                          planMonth: 9
+                          totalTasks: 8
+                          finishedTasks: 4
+                          unfinishedTasks: 4
+                          planFinishRate: 50
+                          lineSummary:
+                            total: 48
+                            finished: 0
+                            unfinished: 48
+                          lines:
+                            - lineName: 1号线
+                              donePoints: 0
+                              undonePoints: 15
+                      pageNo: 1
+                      pageSize: 20
+                      total: 6
+                      pages: 1
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/plans:
+    get:
+      operationId: leak.plans
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: deptId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: 归一化状态过滤 draft/pending/approved/rejected/generated/assigned/completed/unfinished
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: planMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LeakCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/LeakPageEnvelope"
+                          - type: object
+                            properties:
+                              dataList:
+                                type: array
+                                items:
+                                  $ref: "#/components/schemas/LeakPlanListItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          planMan: zhangpeng
+                          planMonth: 9
+                          planBeginTime: "2016-09-01"
+                          planEndTime: "2016-09-30"
+                          planBeginTimeString: "2016-09-01"
+                          planEndTimeString: "2016-09-30"
+                          leakArea: 城东片区
+                          leakLine: 1号线
+                          leakTarget: 消防栓
+                          leakContent: 例行测漏
+                          approveReason: null
+                          mapScope: null
+                          status: pending
+                          dealCondition: null
+                          processId: PI-12345
+                          generateTaskStatus: null
+                          flowTaskId: a89d9193-6806-11e6-89bf-a0369f96b1e6
+                          flowTaskName: 审批测漏计划
+                          isSubmit: 2
+                          isSend: null
+                          createTime: "2016-08-25 10:12:00"
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/plans/{id}/timeline:
+    get:
+      operationId: leak.planTimeline
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 C-01 详情可视化缺口：按 leakplan.Process_ID 反查 act_hi_taskinst， 列 PROC_INST_ID_ / ID_ / TASK_DEF_KEY_ / NAME_ / ASSIGNEE_ / START_TIME_ / END_TIME_； 未推流程（Process_ID 为空）时 processId=null 且 nodes=[]，不返回 404
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 统一信封；data 含 leakPlanId / processId / nodes；未推流程返回空 nodes 而非 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LeakCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          leakPlanId:
+                            type: string
+                          processId:
+                            type: string
+                            nullable: true
+                          nodes:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/LeakPlanTimelineNode"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      processId: PI-12345
+                      nodes:
+                        - nodeId: T-1001
+                          taskDefKey: UserTask27
+                          name: 计划提交
+                          assignee: zhangpeng
+                          startTime: "2016-08-25 10:12:00"
+                          endTime: "2016-08-25 10:30:00"
+                        - nodeId: T-1002
+                          taskDefKey: UserTask29
+                          name: 计划审批
+                          assignee: zhujunying
+                          startTime: "2016-08-25 10:31:00"
+                          endTime: null
+                noProcess:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      processId: null
+                      nodes: []
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/plans/{id}/tasks:
+    get:
+      operationId: leak.planTasks
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 统一信封；data 含 leakPlanId 与 dataList；无任务单返回空数组而非 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LeakCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          leakPlanId:
+                            type: string
+                          dataList:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/LeakTaskItem"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      dataList:
+                        - leakTaskId: 3f2b1c88-6d54-4a91-9f03-77c0c1d2a5b6
+                          leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          leakManId: U-1001
+                          leakManName: 张鹏
+                          isSend: 1
+                          taskStatus: 已执行
+                          undoneReason: null
+                          finishRatie: 76.14%
+                          notFinishRatie: 0%
+                          createTime: "2016-08-25 10:40:00"
+                          allotTime: "2016-08-25 11:00:00"
+                          finishTime: null
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                      dataList: []
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/tasks:
+    get:
+      operationId: leak.tasks
+      tags:
+        - leak-plan
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: leakMan
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        - name: taskStatus
+          in: query
+          required: false
+          description: 任务状态字典中文值（未分配/未执行/已执行/已完成）
+          schema:
+            type: string
+        - name: isSend
+          in: query
+          required: false
+          description: 是否分配 1/0
+          schema:
+            type: integer
+            enum:
+              - 0
+              - 1
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data；data 含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LeakCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/LeakPageEnvelope"
+                          - type: object
+                            properties:
+                              dataList:
+                                type: array
+                                items:
+                                  type: object
+                                  properties:
+                                    leakTaskId:
+                                      type: string
+                                    leakPlanId:
+                                      type: string
+                                    code:
+                                      type: string
+                                      nullable: true
+                                    planMan:
+                                      type: string
+                                      nullable: true
+                                    leakMan:
+                                      type: string
+                                      nullable: true
+                                      description: sys_user.REALNAME
+                                    leakManAccount:
+                                      type: string
+                                      nullable: true
+                                    planMonth:
+                                      type: integer
+                                      nullable: true
+                                    planBeginTimeString:
+                                      type: string
+                                      nullable: true
+                                    planEndTimeString:
+                                      type: string
+                                      nullable: true
+                                    leakTarget:
+                                      type: string
+                                      nullable: true
+                                    leakContent:
+                                      type: string
+                                      nullable: true
+                                    leakArea:
+                                      type: string
+                                      nullable: true
+                                    leakLine:
+                                      type: string
+                                      nullable: true
+                                    mapScope:
+                                      type: string
+                                      nullable: true
+                                    dealCondition:
+                                      type: string
+                                      nullable: true
+                                    isSend:
+                                      type: integer
+                                      nullable: true
+                                    taskStatus:
+                                      type: string
+                                      nullable: true
+                                    finishRatie:
+                                      type: string
+                                      nullable: true
+                                    notFinishRatie:
+                                      type: string
+                                      nullable: true
+                                    undoneReason:
+                                      type: string
+                                      nullable: true
+                                    createTime:
+                                      type: string
+                                      nullable: true
+                                    allotTime:
+                                      type: string
+                                      nullable: true
+                                    finishTime:
+                                      type: string
+                                      nullable: true
+                                    flowTaskId:
+                                      type: string
+                                      nullable: true
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - leakTaskId: 7df41961-0f32-4e50-a6d2-8f6d10719a31
+                          leakPlanId: 0149b98f-23ce-471f-8160-dfe94e416099
+                          code: "20160831164043"
+                          planMan: 波仔1
+                          leakMan: 张鹏
+                          leakManAccount: zhangpeng
+                          planMonth: 9
+                          planBeginTimeString: "2016-08-31"
+                          planEndTimeString: "2016-09-10"
+                          leakTarget: 测试地图位置签到轨迹等
+                          leakContent: 测漏内容为www
+                          leakArea: 在这里
+                          leakLine: null
+                          mapScope: null
+                          dealCondition: 完成
+                          isSend: 1
+                          taskStatus: 已完成
+                          finishRatie: 42.70%
+                          notFinishRatie: 57.30%
+                          undoneReason: ""
+                          createTime: "2016-08-31 16:40:43"
+                          allotTime: "2016-08-31 16:41:02"
+                          finishTime: "2016-09-01 09:12:00"
+                          flowTaskId: null
+                      pageNo: 1
+                      pageSize: 10
+                      total: 27
+                      pages: 3
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 10
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/groups:
+    get:
+      operationId: leak.groups
+      tags:
+        - leak-org
+      summary: 测漏组下拉（任务分配的「测漏组」，裸数组）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: GROUPTYPE 取库内实际值 'celouzu'（侧漏组1/2/3 + 稽查组），不是新造枚举； STATE='0' 为停用，与设施维护的班组下拉同口径。返回裸数组 [{groupId, groupName}]
+      responses:
+        "200":
+          description: 裸数组（与 getUserListByDeptId 同口径）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    groupId:
+                      type: string
+                    groupName:
+                      type: string
+              examples:
+                success:
+                  value:
+                    - groupId: ecc2e87d-26bb-46b9-a840-fb71d87078c5
+                      groupName: 侧漏组1
+                    - groupId: 12072577-20d3-4052-8bb8-427643f1f688
+                      groupName: 侧漏组2
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/report/events:
+    get:
+      operationId: leak.reportEvents
+      tags:
+        - leak-report
+      summary: 测漏上报事件列表（L3 新增，按人 + 月份重建）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: leak-service/src/main/java/community/leak/web/LeakController.java:472 （leakReportEvents）；SQL 见 query/JdbcLeakQuery.java:715（selectLeakReportEvents）
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          description: 上报人 ID（sys_user.ID，**不是姓名**）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: 统一信封 code/msg/data，data 内含 dataList/pageNo/pageSize/total/pages；无数据回空数组不报 404
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/LeakCodeEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/LeakPageEnvelope"
+              examples:
+                success:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList:
+                        - eventId: 0ebe738b000000c0
+                          eventTime: "2016-07-22 02:36:17.807"
+                          eventAddr: 康乐路与人民路交叉口
+                          eventDes: 路面漏水
+                          reportTime: "2016-07-22 02:36:17.807"
+                          userId: 98806ec8-07c7-4b0a-8913-261cec2c7fd2
+                          userName: zhangpeng
+                          leakPlanId: null
+                          planLink: unavailable
+                      pageNo: 1
+                      pageSize: 20
+                      total: 123
+                      pages: 7
+                empty:
+                  value:
+                    code: 0
+                    msg: success
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/leak/report/export:
+    get:
+      operationId: leak.reportExport
+      tags:
+        - leak-report
+      summary: 测漏报表导出（L3 新增，Bearer + blob 下载）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/leak/LeakController.java:1292 （leakReportExportNew，jxl WritableWorkbook 直写 response.getOutputStream）； 新实现：community/leak-service/src/main/java/community/leak/web/LeakController.java:489 （leakReportExport）+ query/JdbcLeakQuery.java:779（selectLeakReportExportRows） + report/XlsxWriter.java（java.util.zip 手写 OOXML）:1
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: deptId
+          in: query
+          required: false
+          description: 部门/组 ID（sys_group 主键）。可空；不传=不筛
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          description: 执行人 ID（sys_user.ID）。可空；不传=不筛
+          schema:
+            type: string
+        - name: planMonth
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: xlsx 工作簿二进制流；文件名见 Content-Disposition 的 filename*
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+              examples:
+                xlsx:
+                  summary: 一个最小 xlsx 工作簿（ZIP 容器，非文本，此处只标形状）
+                  value: (binary) PK\x03\x04…（xlsx：xl/workbook.xml + xl/worksheets/sheet1.xml）
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeakCodeEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+components:
+  schemas:
+    LeakResultEnvelope:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+            - success
+            - fail
+        message:
+          type: string
+          description: 仅 fail 时出现；A 方案落地后需区分引擎失败 / 业务失败 / 补偿待重放
+    LeakCodeEnvelope:
+      type: object
+      description: 分页与列表类接口的 {code,msg,data} 包络；401 也复用此形状（code=1）
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+          description: 0 成功 / 1 失败
+        msg:
+          type: string
+        data:
+          type: object
+          nullable: true
+    LeakPageEnvelope:
+      type: object
+      description: leak.report 分页响应的固定五字段（与 monitor 域历史分页同形）
+      properties:
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+        dataList:
+          type: array
+          items:
+            type: object
+    LeakPlanListItem:
+      type: object
+      properties:
+        leakPlanId:
+          type: string
+        planMan:
+          type: string
+          nullable: true
+        planMonth:
+          type: integer
+          nullable: true
+        planBeginTime:
+          type: string
+          nullable: true
+        planEndTime:
+          type: string
+          nullable: true
+        leakArea:
+          type: string
+          nullable: true
+        leakLine:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - draft
+            - pending
+            - approved
+            - rejected
+            - generated
+            - assigned
+            - completed
+            - unfinished
+            - unknown
+          description: 归一化状态，由 Is_Submit / Generate_Task_Status / Is_Send / Task_Status / finish_Time 派生
+        dealCondition:
+          type: string
+          nullable: true
+        processId:
+          type: string
+          nullable: true
+        generateTaskStatus:
+          type: integer
+          nullable: true
+        flowTaskId:
+          type: string
+          nullable: true
+          description: 当前待办流程任务号（act_ru_task.ID_）；流程已结束或未推流程时为 null，L2 起批量动作直接用它拼串
+        flowTaskName:
+          type: string
+          nullable: true
+        isSubmit:
+          type: integer
+          nullable: true
+        isSend:
+          type: integer
+          nullable: true
+        createTime:
+          type: string
+          nullable: true
+        leakTarget:
+          type: string
+          nullable: true
+        leakContent:
+          type: string
+          nullable: true
+        approveReason:
+          type: string
+          nullable: true
+        mapScope:
+          type: string
+          nullable: true
+        planBeginTimeString:
+          type: string
+          nullable: true
+        planEndTimeString:
+          type: string
+          nullable: true
+    LeakPlanTimelineNode:
+      type: object
+      description: act_hi_taskinst 流程轨迹节点（只读）。processId 为空时 nodes 为空数组； 时间列直接取 START_TIME_ / END_TIME_，未办结节点 endTime 为 null
+      properties:
+        nodeId:
+          type: string
+          nullable: true
+        taskDefKey:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        assignee:
+          type: string
+          nullable: true
+        startTime:
+          type: string
+          nullable: true
+        endTime:
+          type: string
+          nullable: true
+    LeakTaskItem:
+      type: object
+      properties:
+        leakTaskId:
+          type: string
+        leakPlanId:
+          type: string
+        leakManId:
+          type: string
+          nullable: true
+        leakManName:
+          type: string
+          nullable: true
+        isSend:
+          type: integer
+          nullable: true
+        taskStatus:
+          type: string
+          nullable: true
+        undoneReason:
+          type: string
+          nullable: true
+        finishRatie:
+          type: string
+          nullable: true
+        notFinishRatie:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          nullable: true
+        allotTime:
+          type: string
+          nullable: true
+        finishTime:
+          type: string
+          nullable: true
+    LeakEventItem:
+      type: object
+      properties:
+        eventId:
+          type: string
+        eventTime:
+          type: string
+          nullable: true
+          description: coalesce(Event.Create_Time, Event_Report_Ref.Report_Time)
+        eventAddr:
+          type: string
+          nullable: true
+        eventDes:
+          type: string
+          nullable: true
+        reportTime:
+          type: string
+          nullable: true
+          description: Event_Report_Ref.Report_Time，可能为空
+        userId:
+          type: string
+          nullable: true
+        userName:
+          type: string
+          nullable: true
+          description: 左关联 sys_user.UserName，关联不上为 null
+        leakPlanId:
+          type: string
+          nullable: true
+        planLink:
+          type: string
+          description: unavailable=无法关联（恒此值）

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-security</artifactId>
+  <name>l3-security</name>
+  <packaging>jar</packaging>
+  <description>
+    服务间共享的安全件：校验 auth-portal 签发的 HS256 JWT。
+    刻意零第三方依赖（不用 jjwt），保证离线 CI 可复现；调用方自行装配为 bean。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

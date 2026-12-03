@@ -1,0 +1,33 @@
+server:
+  port: 8188
+  servlet:
+    context-path: /vdms
+spring:
+  application:
+    name: equip-service
+
+equip:
+  datasource:
+    url: ${L3_EQUIP_DB_URL:}
+    username: ${L3_EQUIP_DB_USER:}
+    password: ${L3_EQUIP_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+l3:
+  jwt:
+
+    secret: ${L3_JWT_SECRET:}
+  bpm:
+
+    base-url: ${L3_BPM_BASE_URL:http://127.0.0.1:8186/vdms/bpm}
+  flow:
+
+    equip: ${L3_FLOW_EQUIP:ce055469-c330-4b8f-9aae-ba1e66b66fca}
+  equip:
+    cors:
+
+      allowed-origins: ${L3_EQUIP_CORS_ORIGINS:http://localhost:5273,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000,http://l3-web.lan:5273,http://l3-web.lan:5173,http://l3-web.lan:8080,http://l3-web.lan:3000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

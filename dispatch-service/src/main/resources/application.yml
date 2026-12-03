@@ -1,0 +1,51 @@
+server:
+  port: 8187
+  servlet:
+    context-path: /vdms
+spring:
+  application:
+    name: dispatch-service
+
+dispatch:
+  datasource:
+    url: ${L3_DISPATCH_DB_URL:}
+    username: ${L3_DISPATCH_DB_USER:}
+    password: ${L3_DISPATCH_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+l3:
+
+  mapping:
+    dir: ${L3_MAPPING_DIR:}
+  jwt:
+
+    secret: ${L3_JWT_SECRET:}
+  dispatch:
+    cors:
+
+      allowed-origins: ${L3_DISPATCH_CORS_ORIGINS:http://localhost:5273,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000,http://l3-web.lan:5273,http://l3-web.lan:5173,http://l3-web.lan:8080,http://l3-web.lan:3000}
+  bpm:
+
+    base-url: ${L3_BPM_BASE_URL:http://127.0.0.1:8186/vdms/bpm}
+  work:
+    query:
+
+      engine: ${L3_WORK_QUERY_ENGINE:legacy}
+
+      mapping: ${L3_WORK_QUERY_MAPPING:mappings/demo-work-order.yaml}
+
+    write:
+      mapping: ${L3_WORK_WRITE_MAPPING:mappings/demo-work-order.yaml}
+  flow:
+
+    work:
+      leak: ${L3_FLOW_WORK_LEAK:d688ee18-af84-44d5-9409-7720b46c61f0}
+      equip: ${L3_FLOW_WORK_EQUIP:65c64c15-7cfd-406d-aaee-5bf5a1271c70}
+      repair: ${L3_FLOW_WORK_REPAIR:daa9bb0d-687e-40af-9d32-a391bb37cb6b}
+      ill-run-water: ${L3_FLOW_WORK_ILL_RUN_WATER:8e788712-7cb5-432f-964d-25b514e98271}
+      location: ${L3_FLOW_WORK_LOCATION:359d92c6-906a-4052-a8df-9df5c4bff35a}
+      water-supply: ${L3_FLOW_WORK_WATER_SUPPLY:3577d44b-0804-4dba-b3b7-76ab4998d5c2}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

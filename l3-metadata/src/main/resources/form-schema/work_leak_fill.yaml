@@ -1,0 +1,50 @@
+formId: "work_leak_fill"
+title: "测漏现场回填"
+fields:
+  - key: "expectEndTime"
+    type: "datetime"
+    label: "预计完成时间"
+  - key: "leakProcess"
+    type: "text"
+    label: "测漏过程"
+    multiline: true
+    maxLength: 500
+  - key: "leakResult"
+    type: "text"
+    label: "测漏结果"
+    multiline: true
+    maxLength: 500
+  - key: "isLeak"
+    type: "select"
+    label: "无漏点"
+    options:
+      - value: "1"
+        label: "是"
+      - value: "0"
+        label: "否"
+  - key: "equipLeak"
+    type: "select"
+    label: "设施漏水"
+    options:
+      - value: "1"
+        label: "是"
+      - value: "0"
+        label: "否"
+  - key: "leakType"
+    type: "select"
+    label: "管线漏水"
+    options:
+      - value: "0"
+        label: "无"
+      - value: "1"
+        label: "明漏"
+      - value: "2"
+        label: "暗漏"
+  - key: "photos"
+    type: "photo"
+    label: "图片详情"
+    maxCount: 6
+  - key: "videos"
+    type: "video"
+    label: "视频详情"
+    maxCount: 1

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-connector</artifactId>
+  <name>l3-connector</name>
+  <packaging>jar</packaging>
+  <description>
+    数据连接器（数据契约解耦的「可变层」）。
+
+    职责：把「客户库的物理列名」翻译成 l3-core-domain 的领域类型。
+    同一份领域查询，靠 YAML 映射适配不同客户的库结构，不改 Java。
+
+    依赖取舍：只依赖 l3-core-domain + snakeyaml。**不依赖 Spring**，
+    这样连接器既能被各业务服务引用，也能在离线脚本/诊断工具里单独跑。
+    Spring 侧（JdbcTemplate / bean 装配）留给调用方，连接器只管 SQL 与映射。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.l3water</groupId>
+      <artifactId>l3-core-domain</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.yaml</groupId>
+      <artifactId>snakeyaml</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+     
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

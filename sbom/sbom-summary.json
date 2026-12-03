@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "backend": {
+    "total": 117,
+    "licenses": {
+      "Apache-2.0": 93,
+      "BSD-3-Clause": 3,
+      "CC0-1.0": 1,
+      "CC0-1.0 OR BSD-2-Clause": 1,
+      "EDL-1.0": 2,
+      "EPL-1.0 OR LGPL-2.1-only": 2,
+      "EPL-2.0": 6,
+      "EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0": 1,
+      "GPL-2.0-only WITH Universal-FOSS-exception-1.0": 1,
+      "MIT": 5,
+      "MIT-0": 1,
+      "MPL-2.0 OR EPL-1.0": 1
+    },
+    "review": []
+  },
+  "frontend": {
+    "total": 817,
+    "licenses": {
+      "(MIT OR Apache-2.0)": 1,
+      "(MIT OR CC0-1.0)": 1,
+      "0BSD": 4,
+      "Apache-2.0": 50,
+      "BlueOak-1.0.0": 9,
+      "BSD-2-Clause": 20,
+      "BSD-3-Clause": 13,
+      "CC-BY-4.0": 1,
+      "CC0-1.0": 4,
+      "ISC": 44,
+      "MIT": 666,
+      "MIT AND LicenseRef-bpmn-io-watermark-preservation": 1,
+      "MPL-2.0": 2,
+      "Python-2.0": 1
+    },
+    "review": []
+  }
+}

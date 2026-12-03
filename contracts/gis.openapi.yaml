@@ -1,0 +1,3055 @@
+openapi: 3.0.3
+info:
+  title: L3 Gis API
+  version: 0.1.0-valveplan
+  description: L3 Gis API
+x-l3-origin: verified
+servers:
+  - url: /
+    description: 同源部署；/vdms/gis/** 由 api-gateway 8180 分流 gis-service 8190，前端不直连 8190
+tags:
+  - name: gis
+    description: 本地管网图层（GeoJSON），替代已下线的 ArcGIS Server
+components:
+  parameters:
+    minX:
+      name: minX
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+        example: 116.177
+      description: 视口西边界（WGS84 经度）
+    minY:
+      name: minY
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+        example: 39.931
+      description: 视口南边界（WGS84 纬度）
+    maxX:
+      name: maxX
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+        example: 116.179
+      description: 视口东边界
+    maxY:
+      name: maxY
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+        example: 39.933
+      description: 视口北边界
+    road:
+      name: road
+      in: query
+      required: false
+      schema:
+        type: string
+    bufferKm:
+      name: bufferKm
+      in: query
+      required: false
+      schema:
+        type: number
+        format: double
+        minimum: 0
+        maximum: 5
+        default: 0.025
+        example: 0.1
+  schemas:
+    FeatureCollection:
+      type: object
+      required:
+        - type
+        - features
+      properties:
+        type:
+          type: string
+          enum:
+            - FeatureCollection
+        features:
+          type: array
+          items:
+            type: object
+            required:
+              - type
+              - geometry
+              - properties
+            properties:
+              type:
+                type: string
+                enum:
+                  - Feature
+              geometry:
+                type: object
+                description: 由 GEOM_LL 原样解析；管段是 LineString，节点是 Point
+                additionalProperties: true
+              properties:
+                type: object
+    GisPosition:
+      type: array
+      description: WGS84 坐标 [经度, 纬度]
+      items:
+        type: number
+        format: double
+      minItems: 2
+      maxItems: 2
+    GisPipeFeature:
+      type: object
+      description: 单条管段 Feature，与 /vdms/gis/pipeLines 返回项同形；字段语义见该端点契约
+      required:
+        - type
+        - geometry
+        - properties
+      properties:
+        type:
+          type: string
+          enum:
+            - Feature
+        geometry:
+          type: object
+          description: LineString GeoJSON geometry
+          additionalProperties: true
+        properties:
+          type: object
+          additionalProperties: true
+    GisPointFeature:
+      type: object
+      description: 单条节点 Feature，与 /vdms/gis/pipePoints 返回项同形
+      required:
+        - type
+        - geometry
+        - properties
+      properties:
+        type:
+          type: string
+          enum:
+            - Feature
+        geometry:
+          type: object
+          description: Point GeoJSON geometry
+          additionalProperties: true
+        properties:
+          type: object
+          additionalProperties: true
+    AnalysisBufferSource:
+      type: object
+      description: 缓冲中心几何，由前端 BufferZoneState 原样提交
+      required:
+        - kind
+        - id
+        - label
+        - lines
+        - points
+      properties:
+        kind:
+          type: string
+          enum:
+            - pipe
+            - point
+            - road
+        id:
+          type: string
+        label:
+          type: string
+        lines:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/GisPosition"
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPosition"
+    AnalysisTopologyNode:
+      type: object
+      required:
+        - id
+        - synthetic
+        - coordinates
+        - isValve
+        - valveState
+        - pointObjectId
+        - pno
+      properties:
+        id:
+          type: string
+        synthetic:
+          type: boolean
+        coordinates:
+          nullable: true
+          $ref: "#/components/schemas/GisPosition"
+        isValve:
+          type: boolean
+        valveState:
+          type: string
+          nullable: true
+          enum:
+            - open
+            - closed
+            - fault
+            - unknown
+            - null
+        pointObjectId:
+          type: string
+          nullable: true
+        pno:
+          type: string
+          nullable: true
+    AnalysisTopologyEdge:
+      type: object
+      required:
+        - id
+        - a
+        - b
+        - lengthM
+      properties:
+        id:
+          type: string
+        a:
+          type: string
+        b:
+          type: string
+        lengthM:
+          type: number
+          nullable: true
+    AnalysisTopology:
+      type: object
+      description: |-
+        fire 分析使用的拓扑快照（JSON 可序列化形状）。前端 Topology 内部为 ReadonlyMap，
+        提交时须把 nodes / edges / adjacency 展开为数组；私有服务直接消费该 JSON
+      required:
+        - nodes
+        - edges
+        - adjacency
+        - stats
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisTopologyNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalysisTopologyEdge"
+        adjacency:
+          type: array
+          description: 每个节点 id 到相邻节点 id 列表的映射，按 id 展开为数组传输
+          items:
+            type: object
+            required:
+              - id
+              - neighbors
+            properties:
+              id:
+                type: string
+              neighbors:
+                type: array
+                items:
+                  type: string
+        stats:
+          type: object
+          additionalProperties: true
+    AnalysisBufferInput:
+      type: object
+      required:
+        - source
+        - radiusM
+        - membership
+        - pipes
+        - points
+      properties:
+        source:
+          $ref: "#/components/schemas/AnalysisBufferSource"
+        radiusM:
+          type: number
+          format: double
+        membership:
+          type: string
+          enum:
+            - intersects
+            - contains
+        pipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPipeFeature"
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPointFeature"
+    AnalysisRingInput:
+      type: object
+      description: cover-depth / region-sweep 共用入参
+      required:
+        - pipes
+      properties:
+        pipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPipeFeature"
+        ring:
+          nullable: true
+          $ref: "#/components/schemas/GisPositionArray"
+    GisPositionArray:
+      type: array
+      items:
+        $ref: "#/components/schemas/GisPosition"
+    AnalysisDemolitionInput:
+      type: object
+      required:
+        - points
+        - pipes
+        - ring
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPointFeature"
+        pipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPipeFeature"
+        ring:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPosition"
+    AnalysisFireInput:
+      type: object
+      required:
+        - center
+        - radiusM
+        - pipes
+        - points
+        - topology
+      properties:
+        center:
+          $ref: "#/components/schemas/GisPosition"
+        radiusM:
+          type: number
+          format: double
+        pipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPipeFeature"
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPointFeature"
+        topology:
+          nullable: true
+          $ref: "#/components/schemas/AnalysisTopology"
+        edgeId:
+          type: string
+          nullable: true
+    AnalysisBatchInput:
+      type: object
+      description: 净距批量分析入参，垂直 / 水平共用一个端点，由 kind 分流
+      required:
+        - kind
+        - baseline
+        - pipes
+        - radiusM
+      properties:
+        kind:
+          type: string
+          enum:
+            - vertical
+            - horizontal
+        baseline:
+          $ref: "#/components/schemas/GisPipeFeature"
+        pipes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPipeFeature"
+        radiusM:
+          type: number
+          format: double
+    AnalysisBufferResult:
+      type: object
+      required:
+        - source
+        - radiusM
+        - membership
+        - pipeHits
+        - pointHits
+        - stats
+      properties:
+        source:
+          $ref: "#/components/schemas/AnalysisBufferSource"
+        radiusM:
+          type: number
+          format: double
+        membership:
+          type: string
+          enum:
+            - intersects
+            - contains
+        pipeHits:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - road
+              - material
+              - diameterMm
+              - lengthM
+              - distanceM
+            properties:
+              id:
+                type: string
+              road:
+                type: string
+                nullable: true
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+                nullable: true
+              lengthM:
+                type: number
+                nullable: true
+              distanceM:
+                type: number
+        pointHits:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - nodeId
+              - scode
+              - feature
+              - pno
+              - distanceM
+              - position
+            properties:
+              id:
+                type: string
+              nodeId:
+                type: string
+                nullable: true
+              scode:
+                type: string
+                nullable: true
+              feature:
+                type: string
+                nullable: true
+              pno:
+                type: string
+                nullable: true
+              distanceM:
+                type: number
+              position:
+                $ref: "#/components/schemas/GisPosition"
+        stats:
+          type: object
+          additionalProperties: true
+    AnalysisCoverResult:
+      type: object
+      required:
+        - rows
+        - stats
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - road
+              - material
+              - diameterMm
+              - coverDepthM
+              - compliant
+              - deficitM
+            properties:
+              id:
+                type: string
+              road:
+                type: string
+                nullable: true
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+              coverDepthM:
+                type: number
+              compliant:
+                type: boolean
+              deficitM:
+                type: number
+        stats:
+          type: object
+          additionalProperties: true
+    AnalysisRegionSweepResult:
+      type: object
+      required:
+        - pairs
+        - covers
+        - stats
+      properties:
+        pairs:
+          type: array
+          items:
+            type: object
+            required:
+              - idA
+              - idB
+              - horizontalM
+              - horizontalDeficitM
+              - verticalM
+              - verticalDeficitM
+              - horizontalOverlapping
+              - verticalOverlapping
+            properties:
+              idA:
+                type: string
+              idB:
+                type: string
+              horizontalM:
+                type: number
+              horizontalDeficitM:
+                type: number
+              verticalM:
+                type: number
+                nullable: true
+              verticalDeficitM:
+                type: number
+                nullable: true
+              horizontalOverlapping:
+                type: boolean
+              verticalOverlapping:
+                type: boolean
+        covers:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - material
+              - diameterMm
+              - startCoverM
+              - endCoverM
+              - coverDepthM
+              - deficitM
+            properties:
+              id:
+                type: string
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+              startCoverM:
+                type: number
+              endCoverM:
+                type: number
+              coverDepthM:
+                type: number
+              deficitM:
+                type: number
+        stats:
+          type: object
+          additionalProperties: true
+    AnalysisDemolitionResult:
+      type: object
+      required:
+        - points
+        - pipes
+        - scodeCounts
+        - stats
+        - ring
+      properties:
+        points:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - scode
+              - expNo
+              - position
+            properties:
+              id:
+                type: string
+              scode:
+                type: string
+                nullable: true
+              expNo:
+                type: string
+                nullable: true
+              position:
+                $ref: "#/components/schemas/GisPosition"
+        pipes:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - material
+              - startCover
+              - endCover
+              - clippedLengthM
+              - fullyInside
+              - pieces
+            properties:
+              id:
+                type: string
+              material:
+                type: string
+                nullable: true
+              startCover:
+                description: 原始埋深读数，可能是数值、字符串或 null
+                nullable: true
+                oneOf:
+                  - type: number
+                  - type: string
+              endCover:
+                description: 原始埋深读数，可能是数值、字符串或 null
+                nullable: true
+                oneOf:
+                  - type: number
+                  - type: string
+              clippedLengthM:
+                type: number
+              fullyInside:
+                type: boolean
+              pieces:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - points
+                    - lengthM
+                  properties:
+                    points:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/GisPosition"
+                    lengthM:
+                      type: number
+        scodeCounts:
+          type: array
+          items:
+            type: object
+            required:
+              - scode
+              - count
+            properties:
+              scode:
+                type: string
+                nullable: true
+              count:
+                type: integer
+        stats:
+          type: object
+          additionalProperties: true
+        ring:
+          type: array
+          items:
+            $ref: "#/components/schemas/GisPosition"
+    AnalysisFireResult:
+      type: object
+      required:
+        - center
+        - radiusM
+        - hydrants
+        - pipes
+        - edgeId
+        - sourceNodeId
+        - edgePickedBy
+        - burst
+        - affectedPipes
+        - burstReason
+        - notes
+        - stats
+      properties:
+        center:
+          $ref: "#/components/schemas/GisPosition"
+        radiusM:
+          type: number
+          format: double
+        hydrants:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - scode
+              - expNo
+              - distanceM
+              - position
+            properties:
+              id:
+                type: string
+              scode:
+                type: string
+                nullable: true
+              expNo:
+                type: string
+                nullable: true
+              distanceM:
+                type: number
+              position:
+                $ref: "#/components/schemas/GisPosition"
+        pipes:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - road
+              - material
+              - diameterMm
+              - lengthM
+              - distanceM
+            properties:
+              id:
+                type: string
+              road:
+                type: string
+                nullable: true
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+                nullable: true
+              lengthM:
+                type: number
+                nullable: true
+              distanceM:
+                type: number
+        edgeId:
+          type: string
+          nullable: true
+        sourceNodeId:
+          type: string
+          nullable: true
+        edgePickedBy:
+          type: string
+          nullable: true
+          enum:
+            - user
+            - nearest
+            - null
+        burst:
+          description: 爆管分析结果，形状与 /vdms/gis/analysis 之外的 analyzeBurst 一致；无爆管时为 null
+          nullable: true
+          type: object
+          additionalProperties: true
+        affectedPipes:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - road
+              - material
+              - diameterMm
+              - lengthM
+              - distanceM
+              - inRadius
+              - isBurstEdge
+            properties:
+              id:
+                type: string
+              road:
+                type: string
+                nullable: true
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+                nullable: true
+              lengthM:
+                type: number
+                nullable: true
+              distanceM:
+                type: number
+                nullable: true
+              inRadius:
+                type: boolean
+              isBurstEdge:
+                type: boolean
+        burstReason:
+          type: string
+          nullable: true
+        notes:
+          type: array
+          items:
+            type: string
+        stats:
+          type: object
+          additionalProperties: true
+    AnalysisBatchResult:
+      type: object
+      description: rows 形状随 kind 变化；vertical 多 verticalM / standardM，horizontal 多 horizontalM / standardM
+      required:
+        - rows
+        - stats
+        - baseline
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - material
+              - diameterMm
+              - startCoverM
+              - endCoverM
+              - centerGapM
+              - horizontalM
+              - verticalM
+              - standardM
+              - compliant
+              - overlapping
+            properties:
+              id:
+                type: string
+              material:
+                type: string
+                nullable: true
+              diameterMm:
+                type: number
+              startCoverM:
+                type: number
+                nullable: true
+              endCoverM:
+                type: number
+                nullable: true
+              centerGapM:
+                type: number
+              horizontalM:
+                type: number
+                nullable: true
+              verticalM:
+                type: number
+                nullable: true
+              standardM:
+                type: number
+              compliant:
+                type: boolean
+              overlapping:
+                type: boolean
+        stats:
+          type: object
+          additionalProperties: true
+        baseline:
+          type: array
+          description: 二元组 [基准管 id, 是否可判定]
+          minItems: 2
+          maxItems: 2
+          items: {}
+    AnalysisErrorEnvelope:
+      type: object
+      required:
+        - code
+        - msg
+      properties:
+        code:
+          type: integer
+          example: 1
+        msg:
+          type: string
+        data:
+          nullable: true
+paths:
+  /vdms/gis/pipeLines:
+    get:
+      operationId: gis.pipeLines
+      tags:
+        - gis
+      summary: 管段图层（WGS84 GeoJSON）
+      x-l3-legacy-call-site: needs-evidence
+      description: |-
+        读 `sde.jsline`，把 `GEOM_LL` 逐条解析成 GeoJSON geometry，套成 FeatureCollection。 带包围盒时每次现算，不写缓存。 - `X-L3-Cache`: `hit`（命中缓存）/ `miss`（刚构建并写入缓存）/ `bypass`（带包围盒，不吃缓存）
+        - `X-L3-Features`: feature 个数，等于 body 里 features 的长度
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/GisPipelineController.java:52
+      parameters:
+        - $ref: "#/components/parameters/minX"
+        - $ref: "#/components/parameters/minY"
+        - $ref: "#/components/parameters/maxX"
+        - $ref: "#/components/parameters/maxY"
+        - $ref: "#/components/parameters/road"
+      responses:
+        "200":
+          description: 裸 GeoJSON FeatureCollection（无包络）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureCollection"
+              examples:
+                sample:
+                  value:
+                    type: FeatureCollection
+                    features:
+                      - type: Feature
+                        geometry:
+                          type: LineString
+                          coordinates:
+                            - - 116.178
+                              - 39.931
+                            - - 116.179
+                              - 39.932
+                        properties:
+                          OBJECTID: 1
+                          MATERIAL: PE
+                          D_S: DN200
+                          ROAD: 学院路
+                          STATUS: Open
+                          S_POINT: P1
+                          E_POINT: P2
+                          LLENGTH: 120.5
+                          S_DEEP: 1.2
+                          E_DEEP: 1.2
+                          S_H: 55.3
+                          E_H: 55.1
+                断面列未采集:
+                  value:
+                    summary: 埋深 0 = 未采集（占 37.2%），不是 0 米贴地；高程 0 同理
+                    type: FeatureCollection
+                    features:
+                      - type: Feature
+                        geometry:
+                          type: LineString
+                          coordinates:
+                            - - 116.18
+                              - 39.92
+                            - - 116.181
+                              - 39.921
+                        properties:
+                          OBJECTID: 2
+                          MATERIAL: 铸铁
+                          D_S: DN300
+                          ROAD: 石景山路
+                          STATUS: Open
+                          S_POINT: P3
+                          E_POINT: P4
+                          LLENGTH: 88.4
+                          S_DEEP: 0
+                          E_DEEP: 0
+                          S_H: 0
+                          E_H: 0
+                断面列疑似脏值:
+                  value:
+                    summary: 埋深 487208.03 远超合理量程，照原值输出、前端标"疑似脏值"仍画线
+                    type: FeatureCollection
+                    features:
+                      - type: Feature
+                        geometry:
+                          type: LineString
+                          coordinates:
+                            - - 116.19
+                              - 39.915
+                            - - 116.191
+                              - 39.916
+                        properties:
+                          OBJECTID: 3
+                          MATERIAL: 钢
+                          D_S: DN600
+                          ROAD: 古城路
+                          STATUS: Open
+                          S_POINT: P5
+                          E_POINT: P6
+                          LLENGTH: 1020.7
+                          S_DEEP: 487208.03
+                          E_DEEP: 1.8
+                          S_H: 921.5
+                          E_H: 52.4
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/pipePoints:
+    get:
+      operationId: gis.pipePoints
+      tags:
+        - gis
+      summary: 管网节点图层（WGS84 GeoJSON）
+      x-l3-legacy-call-site: needs-evidence
+      description: 注意 `FEATURE` 是**节点类型**（变径点 / 弯头 / 阀门井 …），`SCODE` 是**要素大类**（节点 / 阀门）
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/GisPipelineController.java:70
+      parameters:
+        - $ref: "#/components/parameters/minX"
+        - $ref: "#/components/parameters/minY"
+        - $ref: "#/components/parameters/maxX"
+        - $ref: "#/components/parameters/maxY"
+        - $ref: "#/components/parameters/road"
+      responses:
+        "200":
+          description: 裸 GeoJSON FeatureCollection（无包络）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureCollection"
+              examples:
+                sample:
+                  value:
+                    type: FeatureCollection
+                    features:
+                      - type: Feature
+                        geometry:
+                          type: Point
+                          coordinates:
+                            - 116.17884143
+                            - 39.93171961
+                        properties:
+                          OBJECTID: 2
+                          SCODE: 节点
+                          FEATURE: 弯头
+                          PNO: null
+                          MATERIAL: PE
+                          SPEC: DN200
+                          DEEP: 1.5
+                          ROAD: 学院路
+                          ONOFF: 正常
+                          STAURS: 正常
+                          EXP_NO: JS2
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/query/byRoad:
+    get:
+      operationId: gis.queryByRoad
+      tags:
+        - gis
+      summary: 按道路名查询（管段 + 节点 + 汇总）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/GisRoadQueryController.java、 layer/GisRoadQueryService.java
+      x-l3-note: 补旧系统「查询统计 .1 按道路名查询」缺口：现有重建前端只有 OBJECTID/PNO/设备编号定位，缺「按道路名找一批管段/节点」的能力； 后端虽有 ROAD 字段底座，却没有任何按道路聚合的端点。 不新建 analysis-service，落在既有 gis-service（网关 Path=/vdms/gis/** 已覆盖、 BearerAuthFilter 自动生效），复用已落地的 ROAD like 模糊匹配与图层构建通道， 因此坏几何静默跳过、12/11 个 properties 键等既有口径一并继承
+      description: |-
+        一次返回该道路名解析出的空间范围、管段图层、节点图层与汇总： 服务端因此先解析「道路名 → WGS84 范围」，再按来源选择检索方式： | `extentSource` | 范围来源 | 检索方式 |
+        |---|---|---|
+        | `road-layer` | 七个道路图层（`gis_qita_daolu` / `gis_xiangzhen_cundao` / `gis_shengdao` / `gis_chengshi_kuaisu` / `gis_guodao` / `gis_xiandao` / `gis_gaosu`）按 `NAME` 命中，解析 `GEOM_LL` 求并集 | 范围按 `bufferKm` 缓冲（默认 0.025 km ≈ 25 m）成走廊，做**空间**检索（能捞到缺 ADDRESS 的管段） |
+        | `address` | 管线表 `ROAD/ADDRESS` 命中要素的并集（`LL_XMIN/LL_YMIN/LL_XMAX/LL_YMAX` 聚合） | 仍走**属性**精确匹配；范围只用于地图定位 |
+        | `none` | 解析不到 | 返回两个空 FC + 全 0 汇总 | 116.1553~116.1789 / 39.9235~39.9280，矩形内共 849 段管段，而属性真实命中 127 段，
+        空间扩展会多捞 7 倍邻路管线。范围解析结果按 `gis.road-query.extent-ttl-ms`
+        （默认 600000ms）缓存，上限 128 项，只缓存解析成功的结果。 - `extent`：WGS84 包围盒（`minX/minY/maxX/maxY`，6 位小数），解析不到时为 `null`；
+        - `bufferKm` / `bufferApplied`：本次请求的缓冲（回显，3 位小数）与**缓冲是否真的参与了检索**。 `address` 口径恒为 `false`——用户把缓冲从 0.025 拉到 1 km 结果不变时，界面必须能解释， 而不是让人以为参数没生效。走廊检索因范围为空退回属性口径时也是 `false`；
+        - `extentSource` / `extentCached`：范围来源与本次是否命中缓存（诊断用，不参与业务判断）；
+        - `lines` / `points`：各自一份**裸 GeoJSON FeatureCollection**（与 pipeLines / pipePoints 的 properties 键集合、顺序完全一致），可直接喂给 maplibre 高亮层；
+        - `roadGroups`：按 ROAD 原值分组（模糊关键词可能命中多条道路），每组给 lineCount / pointCount / length，按要素数降序；ROAD 为空的要素归到**本次查询的关键词**下 （真库 ROAD 全 NULL，若归「（未标注道路）」会让整页挤成一组、丢掉查询上下文）；
+        - `summary`：lineCount / pointCount / valveCount（SCODE=阀门）/ totalLength（米， 保留 2 位）/ roadCount。LLENGTH 兼容 JSON number 与字符串数值两种形态。 **空白 road 不会退化成全量查询**：GisLayerService 见到空 road 会走全量缓存，
+        一次吐回两万条管网。Controller 直接回 `{code:1,msg:"道路名不能为空",data:null}`；
+        超过 100 字同样拒绝。无匹配是 `code:0` + 两个空 FC + 全 0 汇总，不是错误
+      parameters:
+        - $ref: "#/components/parameters/road"
+        - $ref: "#/components/parameters/bufferKm"
+      responses:
+        "200":
+          description: "{code,msg,data}；业务失败（空白/超长关键词）也是 HTTP 200 + code:1"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      road:
+                        type: string
+                      bufferKm:
+                        type: number
+                        format: double
+                        example: 0.025
+                        description: 本次请求的走廊缓冲（km，3 位小数回显）
+                      bufferApplied:
+                        type: boolean
+                        description: 缓冲是否真的参与检索；address 口径与走廊退回属性口径时为 false
+                      extent:
+                        type: object
+                        nullable: true
+                        description: 道路空间范围（WGS84 度）。解析不到时为 null，此时两份 FC 均为空
+                        properties:
+                          minX:
+                            type: number
+                            format: double
+                            example: 116.155285
+                          minY:
+                            type: number
+                            format: double
+                            example: 39.923528
+                          maxX:
+                            type: number
+                            format: double
+                            example: 116.178861
+                          maxY:
+                            type: number
+                            format: double
+                            example: 39.928013
+                      extentSource:
+                        type: string
+                        enum:
+                          - road-layer
+                          - address
+                          - none
+                        description: 范围来源。road-layer=道路中心线走廊（空间检索）；address=属性并集（属性检索）
+                      extentCached:
+                        type: boolean
+                        description: 本次范围解析是否命中缓存（TTL 默认 600000ms，上限 128 项）
+                      lines:
+                        $ref: "#/components/schemas/FeatureCollection"
+                      points:
+                        $ref: "#/components/schemas/FeatureCollection"
+                      roadGroups:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            road:
+                              type: string
+                            lineCount:
+                              type: integer
+                            pointCount:
+                              type: integer
+                            length:
+                              type: number
+                      summary:
+                        type: object
+                        properties:
+                          lineCount:
+                            type: integer
+                          pointCount:
+                            type: integer
+                          valveCount:
+                            type: integer
+                          totalLength:
+                            type: number
+                          roadCount:
+                            type: integer
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      road: 学院
+                      lines:
+                        type: FeatureCollection
+                        features:
+                          - type: Feature
+                            geometry:
+                              type: LineString
+                              coordinates:
+                                - - 116.178
+                                  - 39.931
+                                - - 116.179
+                                  - 39.932
+                            properties:
+                              OBJECTID: 1
+                              MATERIAL: PE
+                              D_S: DN200
+                              ROAD: 学院路
+                              STATUS: Open
+                              S_POINT: P1
+                              E_POINT: P2
+                              LLENGTH: 120.5
+                              S_DEEP: 1.2
+                              E_DEEP: 1.2
+                              S_H: 55.3
+                              E_H: 55.1
+                      points:
+                        type: FeatureCollection
+                        features:
+                          - type: Feature
+                            geometry:
+                              type: Point
+                              coordinates:
+                                - 116.17884143
+                                - 39.93171961
+                            properties:
+                              OBJECTID: 2
+                              SCODE: 阀门
+                              FEATURE: 阀门井
+                              PNO: FM-0001
+                              MATERIAL: 铸铁
+                              SPEC: DN150
+                              DEEP: 2
+                              ROAD: 学院路
+                              ONOFF: 开启
+                              STAURS: 正常
+                              EXP_NO: P2
+                      roadGroups:
+                        - road: 学院路
+                          lineCount: 1
+                          pointCount: 1
+                          length: 120.5
+                      summary:
+                        lineCount: 1
+                        pointCount: 1
+                        valveCount: 1
+                        totalLength: 120.5
+                        roadCount: 1
+                noMatch:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      road: 不存在的路名
+                      lines:
+                        type: FeatureCollection
+                        features: []
+                      points:
+                        type: FeatureCollection
+                        features: []
+                      roadGroups: []
+                      summary:
+                        lineCount: 0
+                        pointCount: 0
+                        valveCount: 0
+                        totalLength: 0
+                        roadCount: 0
+                blankKeyword:
+                  value:
+                    code: 1
+                    msg: 道路名不能为空
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/valves:
+    get:
+      operationId: gis.valves
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/jSPOINTController.java:30
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pno
+          in: query
+          required: false
+          description: 阀门编号（PNO like），可空
+          schema:
+            type: string
+        - name: material
+          in: query
+          required: false
+          description: 材质（MATERIAL like），可空
+          schema:
+            type: string
+        - name: spec
+          in: query
+          required: false
+          description: 规格（SPEC like），可空
+          schema:
+            type: string
+        - name: pageNo
+          in: query
+          required: false
+          description: 1-based 页码，缺省 1
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          description: 每页条数，缺省 10
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: "{code:0,msg,data:{dataList,pageNo,pageSize,total,pages}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      dataList:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                      pageNo:
+                        type: integer
+                      pageSize:
+                        type: integer
+                      total:
+                        type: integer
+                      pages:
+                        type: integer
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - OBJECTID: 12345
+                          PNO: FM-0001
+                          MATERIAL: 铸铁
+                          SPEC: DN200
+                          ONOFF: 开启
+                      pageNo: 1
+                      pageSize: 10
+                      total: 3147
+                      pages: 315
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/valves/{objectid}/state:
+    post:
+      operationId: gis.updateValveState
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-evidence: src/main/java/community/controller/jSPOINTController.java:38
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: objectid
+          in: path
+          required: true
+          description: 阀门主键（JSPOINT.OBJECTID，bigint）
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - onoff
+              properties:
+                onoff:
+                  type: string
+                  description: 开关状态（开启/关闭/关阀，见库内 ONOFF 取值）
+      responses:
+        "200":
+          description: "{code:0,msg,data:null}"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+                notFound:
+                  value:
+                    code: 1
+                    msg: 阀门不存在：999
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/query/byAttribute:
+    post:
+      operationId: gis.queryByAttribute
+      tags:
+        - gis
+      summary: 按要素属性查询（管段 + 管点 + 汇总）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/GisAttributeQueryController.java、 layer/GisAttributeQueryService.java
+      x-l3-note: 取代「只有阀门能按属性过滤」的现状：材质 / 管径区间 / 状态 / 管点类型 / 节点类型 / 关键词 / 视野 七个维度可组合，管段与管点各返回一份裸 FC。 结果经与 /gis/pipeLines 同一条渲染通道输出，12 / 11 个 properties 键 逐字一致，可直接灌进地图高亮层
+      description: |-
+        条件全部可空，但**至少要给一个**：无条件的属性查询等价于全量图层
+        （2 万管段 + 1.97 万管点，5~7 MB），会拖垮一次响应，也会让高亮层一次吃下
+        近 4 万个要素。所以「一个条件都没有」直接回 `code:1`，不退化成全量。 | 维度 | 字段 | 适用 | 匹配方式 |
+        |---|---|---|---|
+        | 查询对象 | `target` | — | `line` / `point` / `both`（默认 both） |
+        | 材质 | `material` | 管段 + 管点 | 精确匹配（取值见 `/gis/stats/facets`） |
+        | 管径区间 | `minDiameter` / `maxDiameter` | 管段 | 含端点；`D_S` 是 varchar，SQL 内 `cast(... as decimal)` 后按数值比较 |
+        | 管点类型 | `pointType` | 管点 | 精确匹配 `SCODE`（节点 / 水表 / 阀门 / 消防栓 …） |
+        | 节点类型 | `feature` | 管点 | 精确匹配 `FEATURE`（弯头 / 三通 / 阀门井 …） |
+        | 开关 | `onoff` | 管点 | 精确匹配 `ONOFF`；真库 18264 行为空，**空是「不知道」不是「关闭」** |
+        | 关键词 | `keyword` | 管段 + 管点 | 同时 like `ROAD` 与 `ADDRESS`；真库 `ROAD` 全 NULL，实际靠 `ADDRESS` |
+        | 视野 | `bbox` | 管段 + 管点 | `[minX,minY,maxX,maxY]`，四个值必须齐全且有限 | 其他口径： - `limit` 单层上限，默认 2000、最大 3000（超出按 3000 收，回显在 `summary.limit`）； `truncated.lines` / `truncated.points` 为 true 表示**可能还有更多**， 判据是「查库行数 == 上限」而不是渲染后条数（坏几何会被静默跳过）；
+        - 坏几何与图层接口同口径：静默跳过，但 `summary` 只统计渲染出来的要素， 因此 `summary.lineCount` 可能小于 `truncated` 判据里的查库行数；
+        - `bbox` 含 `NaN` / 缺失 / 最小值大于最大值一律 `code:1`：NaN 会让 SQL 比较恒假、 结果静默为空，这种「错了但看起来有结果」的输入必须在入口挡住
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target:
+                  type: string
+                  enum:
+                    - line
+                    - point
+                    - both
+                  default: both
+                material:
+                  type: string
+                  example: 铸铁
+                status:
+                  type: string
+                  example: Open
+                minDiameter:
+                  type: number
+                  format: double
+                  example: 100
+                maxDiameter:
+                  type: number
+                  format: double
+                  example: 300
+                pointType:
+                  type: string
+                  example: 阀门
+                feature:
+                  type: string
+                  example: 阀门井
+                onoff:
+                  type: string
+                  example: 关闭
+                keyword:
+                  type: string
+                  example: 学院路
+                bbox:
+                  type: array
+                  description: WGS84 包围盒 [minX, minY, maxX, maxY]
+                  minItems: 4
+                  maxItems: 4
+                  items:
+                    type: number
+                    format: double
+                  example:
+                    - 116.177
+                    - 39.931
+                    - 116.179
+                    - 39.933
+                limit:
+                  type: integer
+                  default: 2000
+                  maximum: 3000
+            examples:
+              byMaterial:
+                value:
+                  material: 铸铁
+              byDiameterInView:
+                value:
+                  minDiameter: 100
+                  maxDiameter: 300
+                  bbox:
+                    - 116.177
+                    - 39.931
+                    - 116.179
+                    - 39.933
+      responses:
+        "200":
+          description: "{code,msg,data}；参数错误（无条件 / 非法 bbox / 未知 target）也是 HTTP 200 + code:1"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      applied:
+                        type: object
+                        description: 后端回显的生效条件（null = 该维度不限）
+                        additionalProperties: true
+                      lines:
+                        $ref: "#/components/schemas/FeatureCollection"
+                      points:
+                        $ref: "#/components/schemas/FeatureCollection"
+                      summary:
+                        type: object
+                        properties:
+                          lineCount:
+                            type: integer
+                          pointCount:
+                            type: integer
+                          valveCount:
+                            type: integer
+                          totalLength:
+                            type: number
+                            description: 米，保留 2 位
+                          limit:
+                            type: integer
+                      truncated:
+                        type: object
+                        properties:
+                          lines:
+                            type: boolean
+                          points:
+                            type: boolean
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      applied:
+                        target: both
+                        material: 铸铁
+                      lines:
+                        type: FeatureCollection
+                        features: []
+                      points:
+                        type: FeatureCollection
+                        features: []
+                      summary:
+                        lineCount: 10423
+                        pointCount: 8115
+                        valveCount: 1401
+                        totalLength: 131846.2
+                        limit: 2000
+                      truncated:
+                        lines: true
+                        points: true
+  /vdms/gis/stats/pipes:
+    post:
+      operationId: gis.statsPipes
+      tags:
+        - gis
+      summary: 管网统计（长度 / 综合 / 区域内，多维度一次算全）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/GisStatsController.java、 layer/GisStatsService.java、layer/PolygonScope.java
+      x-l3-note: 六项统计的差别只是「范围」与「看哪几个维度」，底层是同一份聚合， 因此共用一个端点：一次返回材质 / 管径 / 状态 / 地址 / 管点类型 / 节点类型分布 与总量，前端按模式挑着展示。拆成六个端点会让同一口径在六处各写一遍 SQL
+      description: |-
+        两个范围参数二选一（都给时 `rings` 优先）： - `rings`：区域多边形 `[[[lon,lat],...], ...]`，`rings[0]` 是外环、其余按洞处理。 最多 8 个环、每环 2 万个顶点；少于 3 个顶点的环直接 `code:1`。
+        - `bbox`：`[minX,minY,maxX,maxY]`，给「当前视野」口径。
+        - 都不给：全网口径。 **区域归属口径**：SQL 先按 `LL_XMIN/LL_YMIN/LL_XMAX/LL_YMAX` 与多边形包围盒粗筛，
+        再在服务端对**代表点**做射线法判定。管段取包围盒中心、管点取自身坐标；
+        跨边界管段**不按长度切分**，整条按中心归属。这一句同时写进响应的
+        `scopeNote`，由前端原样展示 —— 否则「区域内总长」会和眼睛看到的长度有差。 **为什么不用空间函数**：`sde.jsline / jspoint` 存的不是 geometry 列，
+        而是 `GEOM_LL` 里的 WGS84 GeoJSON 文本，`ST_Contains` 无从下手。 - `ROAD` 列在两表**全为 NULL**，按「道路」分组只会得到一个巨大的「未标注」桶， 因此「按道路」维度改用 `ADDRESS`（jsline 有值 7192 行、jspoint 6545 行，去重后 179 个地址）， 字段名直接叫 `byAddress`，不冒充道路；只回长度前 15 条 + 「（未标注地址）」桶（存在时），被省略的条数写在 `byAddressOmitted`。
+        - `D_S` 是 varchar，`byDiameter` 的 key 经数值归一（"100.0" 与 "100" 同一档） 并按数值排序；否则 "1000" 会排在 "200" 前面。
+        - `share` 在管段维度是**长度份额**、在管点维度是**数量份额**，取值 0~1，保留 3 位。
+        - `byMaterial` 同时给 `lineCount` 与 `pointCount`：只有管点命中的材质不该从分布里消失
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rings:
+                  type: array
+                  description: 区域多边形环列表；rings[0] 为外环，其余为洞
+                  items:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: number
+                        format: double
+                bbox:
+                  type: array
+                  minItems: 4
+                  maxItems: 4
+                  items:
+                    type: number
+                    format: double
+            examples:
+              all:
+                value: {}
+              viewport:
+                value:
+                  bbox:
+                    - 116.177
+                    - 39.931
+                    - 116.179
+                    - 39.933
+              district:
+                value:
+                  rings:
+                    - - - 116.177
+                        - 39.931
+                      - - 116.181
+                        - 39.931
+                      - - 116.181
+                        - 39.934
+                      - - 116.177
+                        - 39.934
+                      - - 116.177
+                        - 39.931
+      responses:
+        "200":
+          description: "{code,msg,data}；多边形非法（环数/顶点数/坐标）也是 HTTP 200 + code:1"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      scope:
+                        type: string
+                        enum:
+                          - all
+                          - bbox
+                          - polygon
+                      scopeBBox:
+                        type: object
+                        nullable: true
+                        properties:
+                          minX:
+                            type: number
+                          minY:
+                            type: number
+                          maxX:
+                            type: number
+                          maxY:
+                            type: number
+                      scopeNote:
+                        type: string
+                        description: 口径说明，前端原样展示
+                      totals:
+                        type: object
+                        properties:
+                          lineCount:
+                            type: integer
+                          pointCount:
+                            type: integer
+                          valveCount:
+                            type: integer
+                          totalLength:
+                            type: number
+                            description: 米
+                          avgLength:
+                            type: number
+                            description: 每段平均长度（米）
+                          materialCount:
+                            type: integer
+                          addressCount:
+                            type: integer
+                      byMaterial:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            lineCount:
+                              type: integer
+                            pointCount:
+                              type: integer
+                            length:
+                              type: number
+                            share:
+                              type: number
+                      byDiameter:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                              description: 管径（毫米，数值文本）
+                            lineCount:
+                              type: integer
+                            length:
+                              type: number
+                            share:
+                              type: number
+                      byStatus:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            lineCount:
+                              type: integer
+                            length:
+                              type: number
+                            share:
+                              type: number
+                      byAddress:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            lineCount:
+                              type: integer
+                            pointCount:
+                              type: integer
+                            length:
+                              type: number
+                            share:
+                              type: number
+                      byAddressOmitted:
+                        type: integer
+                        description: 未展示的地址条数
+                      byPointType:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            count:
+                              type: integer
+                            share:
+                              type: number
+                      byPointFeature:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            count:
+                              type: integer
+                            share:
+                              type: number
+                      facets:
+                        type: object
+                        description: 同一作用域内的字典，供属性查询表单复用
+                        additionalProperties: true
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      scope: all
+                      scopeBBox: null
+                      scopeNote: 全网口径：不限区域，覆盖 sde 库中全部可解析要素。
+                      totals:
+                        lineCount: 20003
+                        pointCount: 19681
+                        valveCount: 3147
+                        totalLength: 250038.8
+                        avgLength: 12.5
+                        materialCount: 6
+                        addressCount: 179
+                      byMaterial:
+                        - key: 铸铁
+                          lineCount: 10423
+                          pointCount: 8115
+                          length: 131846.2
+                          share: 0.527
+                        - key: PE
+                          lineCount: 5386
+                          pointCount: 2593
+                          length: 74598.1
+                          share: 0.298
+                      byDiameter:
+                        - key: "100"
+                          lineCount: 5010
+                          length: 60000
+                          share: 0.24
+                      byStatus:
+                        - key: Open
+                          lineCount: 20003
+                          length: 250038.8
+                          share: 1
+                      byAddress:
+                        - key: 学院路
+                          lineCount: 120
+                          pointCount: 98
+                          length: 1500.5
+                          share: 0.006
+                      byAddressOmitted: 138
+                      byPointType:
+                        - key: 节点
+                          count: 10710
+                          share: 0.544
+                      byPointFeature:
+                        - key: 弯头
+                          count: 3954
+                          share: 0.2
+                      facets:
+                        materials:
+                          - 铸铁
+                          - PE
+                          - 钢
+                        diameters:
+                          - 40
+                          - 50
+                          - 100
+  /vdms/gis/stats/facets:
+    get:
+      operationId: gis.statsFacets
+      tags:
+        - gis
+      summary: 属性查询字典（材质 / 管径 / 状态 / 管点类型 / 节点类型）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/GisStatsController.java#facets、 layer/GisStatsService.java#facets
+      x-l3-note: 单独一条通道是因为表单只需要「有哪些取值」，不需要一次把 40k 行聚合成报表； 服务端缓存 300000ms（gis.stats.facet-ttl-ms），字典不会因为用户改了两个下拉而变化
+      description: 空值不是一种材质，把它塞进下拉会让用户以为可以选出空材质。 `diameters` 已按数值升序，可直接作为管径区间的端点提示
+      responses:
+        "200":
+          description: "{code,msg,data}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      materials:
+                        type: array
+                        items:
+                          type: string
+                      statuses:
+                        type: array
+                        items:
+                          type: string
+                      pointTypes:
+                        type: array
+                        items:
+                          type: string
+                      features:
+                        type: array
+                        items:
+                          type: string
+                      diameters:
+                        type: array
+                        items:
+                          type: integer
+                      lineCount:
+                        type: integer
+                      pointCount:
+                        type: integer
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      materials:
+                        - 铸铁
+                        - PE
+                        - 钢
+                        - 镀锌
+                        - 塑料
+                      statuses:
+                        - Open
+                      pointTypes:
+                        - 节点
+                        - 水表
+                        - 阀门
+                        - 其它管点
+                        - 消防栓
+                        - 用户
+                        - 排气阀
+                        - 测压点
+                      features:
+                        - 弯头
+                        - 三通
+                        - 水表井
+                        - 阀门井
+                      diameters:
+                        - 15
+                        - 20
+                        - 25
+                        - 40
+                        - 50
+                        - 100
+                        - 150
+                        - 200
+                        - 300
+                        - 400
+                        - 600
+                        - 800
+                        - 1000
+                      lineCount: 20003
+                      pointCount: 19681
+  /vdms/gis/analysis/plans:
+    get:
+      operationId: gis.listValvePlans
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/ValvePlanController.java#list、 layer/JdbcValvePlan.java#list（表 sde.gis_valve_plan
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: |-
+        返回全部预案的摘要行，按落库时间倒序。空表返回空数组，不是错误。 `createdAt` 是**服务端 DATETIME 的显示串** `YYYY-MM-DD HH:mm:ss`（Asia/Shanghai，
+        与 JDBC `serverTimezone` 一致），不是 ISO-8601：前端原样展示，不要拿去 `new Date` 再本地化，
+        那会把无时区的墙钟时间当 UTC 解析、整体偏 8 小时
+      responses:
+        "200":
+          description: "{code:0,msg,data:{plans:[...]}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - plans
+                    properties:
+                      plans:
+                        type: array
+                        items:
+                          type: object
+                          required:
+                            - name
+                            - kind
+                            - createdAt
+                          properties:
+                            name:
+                              type: string
+                            kind:
+                              type: string
+                              enum:
+                                - burst
+                                - valve
+                            edgeId:
+                              type: string
+                              nullable: true
+                            sourceNodeId:
+                              type: string
+                              nullable: true
+                            createdAt:
+                              type: string
+                            createdBy:
+                              type: string
+                              nullable: true
+                              description: 操作人登录名（服务端从 token 取，前端传了也忽略）
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      plans:
+                        - name: 爆管预案-13599-20261112
+                          kind: burst
+                          edgeId: "13599"
+                          sourceNodeId: JS15661
+                          createdAt: "2026-11-12 09:41:07"
+                          createdBy: admin
+                        - name: 旧方案
+                          kind: valve
+                          edgeId: "1428"
+                          sourceNodeId: JS6495
+                          createdAt: "2026-11-11 18:02:33"
+                          createdBy: null
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      plans: []
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: gis.saveValvePlan
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/ValvePlanController.java#save、 layer/JdbcValvePlan.java#insert（唯一写入方，列形态见建表脚本头注）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: |-
+        保存一次关阀/爆管分析的结果。`features` 由前端 `analyzeBurst` 的返回值原样序列化，
+        服务端**不解析、不改写、不校验其内部字段**——它是算法输出，服务端只当不透明 JSON 存。
+        这样契约不会因为前端多输出一个 warning 就跟着改版本号。 入参约束（不满足一律 `{code:1,msg:...}`，不落库）：`name` 去空白后非空且 ≤ 64 字、
+        **不含 `/`**（读取与删除按名字走路径参数，含斜杠的预案存进去就再也取不出来：
+        `%2F` 会被 Tomcat 默认策略拒在路由之前，等于给用户存一条只有 DBA 能删的记录）；
+        `kind` 只认 `burst` / `valve`；`edgeId` ≤ 32 字、`sourceNodeId` ≤ 64 字（与列宽一致，
+        在进库前挡，不让 MySQL 抛 1406），两者空白一律存 NULL 而不是空串；
+        `features` 必须是 JSON 对象且序列化后 ≤ 2,000,000 字符。
+        上限是给「把整个 2 万段拓扑 dump 进来」兜底的：那种请求应当被拒，而不是把库撑爆。 `createdAt` / `createdBy` 由服务端写（DATETIME 当前时间 + token 里的**登录名**，即 JWT `name`
+        claim，取不到才退回 `sub`），**不接受前端传入**——浏览器时钟不可信、操作人不能自报，
+        在列表里告诉用户「这是谁存的」，念一串十六进制没有意义。前端做「只看我存的」时，
+        拿 `/auth/session/info` 的 `userName` 比这一列即可（同一来源，逐字可对）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - kind
+                - features
+              properties:
+                name:
+                  type: string
+                  maxLength: 64
+                kind:
+                  type: string
+                  enum:
+                    - burst
+                    - valve
+                edgeId:
+                  type: string
+                  nullable: true
+                sourceNodeId:
+                  type: string
+                  nullable: true
+                features:
+                  type: object
+                  description: 前端 BurstResult 全文，服务端不解析
+                  additionalProperties: true
+            examples:
+              burst:
+                value:
+                  name: 爆管预案-13599-20261112
+                  kind: burst
+                  edgeId: "13599"
+                  sourceNodeId: JS15661
+                  features:
+                    edgeId: "13599"
+                    sourceNodeId: JS15661
+                    farNodeId: JS6495
+                    oneTimeComplete: false
+                    oneTimeValves:
+                      - nodeId: JS15661
+                        pointObjectId: "14029"
+                        pno: FM-0001
+                        state: open
+                        failed: false
+                        faulty: false
+                        alreadyClosed: false
+                        actionable: true
+                    boundaryValves:
+                      - nodeId: JS15661
+                        pointObjectId: "14029"
+                        pno: FM-0001
+                        state: open
+                        failed: false
+                        faulty: false
+                        alreadyClosed: false
+                        actionable: true
+                    ineffectiveValves: []
+                    affectedEdgeIds:
+                      - "13599"
+                      - "13600"
+                    affectedNodeIds:
+                      - JS15661
+                      - JS6495
+                      - JS13772
+                    isolatable: true
+                    looped: false
+                    stats:
+                      affectedEdges: 2
+                      affectedLengthM: 43.2
+                      unknownLengthEdges: 0
+                      boundaryValves: 1
+                      valvesToClose: 1
+                      alreadyClosedValves: 0
+                      failedValves: 0
+                    warnings:
+                      - 一次关阀不完整：两端并非都有可依赖的阀门。
+      responses:
+        "200":
+          description: "{code:0,msg,data:{name,createdAt}}；重名/入参非法为 code:1"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      name:
+                        type: string
+                      createdAt:
+                        type: string
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      name: 爆管预案-13599-20261112
+                      createdAt: "2026-11-12 09:41:07"
+                duplicate:
+                  value:
+                    code: 1
+                    msg: 预案名称已存在：爆管预案-13599-20261112
+                    data: null
+                blankName:
+                  value:
+                    code: 1
+                    msg: 预案名称不能为空
+                    data: null
+                tooLong:
+                  value:
+                    code: 1
+                    msg: 预案名称过长：限 64 字，当前 71 字
+                    data: null
+                slashName:
+                  value:
+                    code: 1
+                    msg: 预案名称不能包含 /：读取按名字走路径
+                    data: null
+                badKind:
+                  value:
+                    code: 1
+                    msg: 预案类型不对：只认 burst / valve
+                    data: null
+                tooBig:
+                  value:
+                    code: 1
+                    msg: 预案内容过大：限 2000000 字符，当前 3120000 字符
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/analysis/plans/{name}:
+    get:
+      operationId: gis.readValvePlan
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/ValvePlanController.java#read、 layer/JdbcValvePlan.java#findByName
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: 按名字取回一条预案。`features` 与保存时逐字相同（服务端不解析、不重排键序之外的改动）。 `{name}` 走 URL 路径，含中文与 `/` 等字符时由前端 `encodeURIComponent`；服务端按解码后的原值查库
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: 预案名（主键，精确匹配，区分大小写由库的 utf8mb4_general_ci 决定为**不区分**）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{code:0,msg,data:{name,kind,edgeId,sourceNodeId,createdAt,createdBy,features}}"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    required:
+                      - name
+                      - kind
+                      - createdAt
+                      - features
+                    properties:
+                      name:
+                        type: string
+                      kind:
+                        type: string
+                        enum:
+                          - burst
+                          - valve
+                      edgeId:
+                        type: string
+                        nullable: true
+                      sourceNodeId:
+                        type: string
+                        nullable: true
+                      createdAt:
+                        type: string
+                      createdBy:
+                        type: string
+                        nullable: true
+                        description: 操作人登录名（服务端从 token 取）
+                      features:
+                        type: object
+                        additionalProperties: true
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      name: 爆管预案-13599-20261112
+                      kind: burst
+                      edgeId: "13599"
+                      sourceNodeId: JS15661
+                      createdAt: "2026-11-12 09:41:07"
+                      createdBy: admin
+                      features:
+                        edgeId: "13599"
+                        sourceNodeId: JS15661
+                        farNodeId: JS6495
+                        oneTimeComplete: false
+                        oneTimeValves: []
+                        boundaryValves:
+                          - nodeId: JS15661
+                            pointObjectId: "14029"
+                            pno: FM-0001
+                            state: open
+                            failed: false
+                            faulty: false
+                            alreadyClosed: false
+                            actionable: true
+                        ineffectiveValves: []
+                        affectedEdgeIds:
+                          - "13599"
+                          - "13600"
+                        affectedNodeIds:
+                          - JS15661
+                          - JS6495
+                          - JS13772
+                        isolatable: true
+                        looped: false
+                        stats:
+                          affectedEdges: 2
+                          affectedLengthM: 43.2
+                          unknownLengthEdges: 0
+                          boundaryValves: 1
+                          valvesToClose: 1
+                          alreadyClosedValves: 0
+                          failedValves: 0
+                        warnings:
+                          - 一次关阀不完整：两端并非都有可依赖的阀门。
+                notFound:
+                  value:
+                    code: 1
+                    msg: 预案不存在：没存过的名字
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    delete:
+      operationId: gis.deleteValvePlan
+      tags:
+        - gis
+      summary: 接口语义以参数与响应定义为准
+      x-l3-origin: new
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: gis-service/src/main/java/community/gis/web/ValvePlanController.java#remove、 layer/JdbcValvePlan.java#deleteByName
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      description: |-
+        按名字删除一条预案。幂等性说明：删第二次会得到 `code:1 预案不存在`，**不是**静默成功——
+        界面要点名这条预案已经不在了，否则用户以为刚刚删的是它
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: 预案名（主键，精确匹配）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "{code:0,msg,data:{name,deleted:1}}；不存在为 code:1"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    type: object
+                    nullable: true
+                    properties:
+                      name:
+                        type: string
+                      deleted:
+                        type: integer
+              examples:
+                ok:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      name: 爆管预案-13599-20261112
+                      deleted: 1
+                notFound:
+                  value:
+                    code: 1
+                    msg: 预案不存在：没存过的名字
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    enum:
+                      - 1
+                  msg:
+                    type: string
+                  data:
+                    nullable: true
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/gis/analysis/buffer:
+    post:
+      operationId: gis.analyzeBuffer
+      tags:
+        - gis
+      summary: 缓冲区分析
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 缓冲分析的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: |-
+        对指定几何按半径做缓冲，返回半径内的管段与节点及其距离。 社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403。
+        入参 pipes / points 是前端已加载的 GeoJSON Feature，与 /vdms/gis/pipeLines、/pipePoints 返回项同形
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisBufferInput"
+      responses:
+        "200":
+          description: 缓冲分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisBufferResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      source:
+                        kind: point
+                        id: center-1
+                        label: 示例中心
+                        lines: []
+                        points: []
+                      radiusM: 500
+                      membership: intersects
+                      pipeHits: []
+                      pointHits: []
+                      stats: {}
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署
+  /vdms/gis/analysis/cover-depth:
+    post:
+      operationId: gis.analyzeCoverDepth
+      tags:
+        - gis
+      summary: 覆土深度分析
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 覆土深度分析的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: 在 ring 区域内统计管段覆土深度与达标情况；ring 为 null 时分析全部管段。 社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisRingInput"
+      responses:
+        "200":
+          description: 覆土深度分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisCoverResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows: []
+                      stats: {}
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署
+  /vdms/gis/analysis/region-sweep:
+    post:
+      operationId: gis.analyzeRegionSweep
+      tags:
+        - gis
+      summary: 区域净距扫描
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 区域净距扫描的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: 在 ring 区域内扫描管段两两水平 / 垂直净距与覆土达标情况；ring 为 null 时扫描全部管段。 社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisRingInput"
+      responses:
+        "200":
+          description: 区域净距扫描结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisRegionSweepResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      pairs: []
+                      covers: []
+                      stats: {}
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署
+  /vdms/gis/analysis/demolition:
+    post:
+      operationId: gis.analyzeDemolition
+      tags:
+        - gis
+      summary: 拆除范围分析
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 拆除范围分析的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: 统计 ring 区域内的点位、被裁剪的管段长度与设施分类计数；ring 为前端圈选多边形顶点序列。 社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisDemolitionInput"
+      responses:
+        "200":
+          description: 拆除范围分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisDemolitionResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      points: []
+                      pipes: []
+                      scodeCounts: []
+                      stats: {}
+                      ring: []
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署
+  /vdms/gis/analysis/fire:
+    post:
+      operationId: gis.analyzeFire
+      tags:
+        - gis
+      summary: 消防影响分析
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 消防影响分析的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: |-
+        以 center 为中心按 radiusM 统计消防栓、受影响管段与爆管结果。 topology 是前端 buildTopology 结果的可序列化快照（ReadonlyMap 已展开为数组），
+        私有服务直接消费该 JSON；edgeId 为 null 时服务端按最近管段推断。
+        社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisFireInput"
+      responses:
+        "200":
+          description: 消防影响分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisFireResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      center:
+                        - 116.178
+                        - 39.931
+                      radiusM: 100
+                      hydrants: []
+                      pipes: []
+                      edgeId: null
+                      sourceNodeId: null
+                      edgePickedBy: null
+                      burst: null
+                      affectedPipes: []
+                      burstReason: null
+                      notes: []
+                      stats: {}
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署
+  /vdms/gis/analysis/batch:
+    post:
+      operationId: gis.analyzeBatch
+      tags:
+        - gis
+      summary: 净距批量分析（垂直 / 水平）
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: needs-evidence
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 补 GIS 净距批量分析的服务端计算能力缺口；社区版由 DemoEngine 本地计算，商业版由私有 JAR 提供
+      description: 以 baseline 为基准，按 radiusM 批量统计其与 pipes 的水平 / 垂直净距；由 kind 分流。 社区版未部署私有制品时由网关返回 503；商业版需 feature code，无授权返回 403
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalysisBatchInput"
+      responses:
+        "200":
+          description: 净距批量分析结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - msg
+                  - data
+                properties:
+                  code:
+                    type: integer
+                    example: 0
+                  msg:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/AnalysisBatchResult"
+              examples:
+                empty:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      rows: []
+                      stats: {}
+                      baseline:
+                        - baseline-1
+                        - true
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unauthorized:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+        "403":
+          description: 无 feature code 授权
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                forbidden:
+                  value:
+                    code: 1
+                    msg: 无分析功能授权
+        "503":
+          description: 私有分析服务未部署
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisErrorEnvelope"
+              examples:
+                unavailable:
+                  value:
+                    code: 1
+                    msg: 分析服务未部署

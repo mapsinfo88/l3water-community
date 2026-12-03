@@ -1,0 +1,78 @@
+formId: "work_watersupply_fill"
+title: "停/通水现场回填"
+fields:
+  - key: "shutvalveNum"
+    type: "number"
+    label: "关阀数量"
+    min: 0
+    decimals: 0
+  - key: "lockValveTime"
+    type: "datetime"
+    label: "关阀时间"
+  - key: "openValveTime"
+    type: "datetime"
+    label: "开阀时间"
+  - key: "lockMan"
+    type: "text"
+    label: "执行人"
+    maxLength: 50
+  - key: "addTime"
+    type: "number"
+    label: "追加停水时间"
+    unit: "分钟"
+    min: 0
+    decimals: 0
+  - key: "addReason"
+    type: "text"
+    label: "追加理由"
+    multiline: true
+    maxLength: 100
+  - key: "affectRangeType"
+    type: "multiselect"
+    label: "停水范围"
+    options:
+      - value: "1"
+        label: "小于1栋"
+      - value: "2"
+        label: "1-5栋楼"
+      - value: "3"
+        label: "6-10栋楼"
+      - value: "4"
+        label: "11栋楼以上"
+      - value: "5"
+        label: "自然村单条胡同"
+      - value: "6"
+        label: "自然村多条胡同"
+      - value: "7"
+        label: "整村停水"
+      - value: "8"
+        label: "单位停水"
+  - key: "affectRange"
+    type: "text"
+    label: "影响区域"
+    multiline: true
+    maxLength: 500
+  - key: "cutwaterReasonTotal"
+    type: "multiselect"
+    label: "停水原因统计"
+    options:
+      - value: "1"
+        label: "配合抢修"
+      - value: "2"
+        label: "配合业务"
+      - value: "3"
+        label: "配合工程"
+      - value: "4"
+        label: "用户要求"
+      - value: "5"
+        label: "外供水停水"
+      - value: "6"
+        label: "其他"
+  - key: "photos"
+    type: "photo"
+    label: "现场照片"
+    maxCount: 3
+  - key: "videos"
+    type: "video"
+    label: "现场视频"
+    maxCount: 1

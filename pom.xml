@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.l3water</groupId>
+  <artifactId>l3water</artifactId>
+  <version>0.1.0-m0</version>
+  <packaging>pom</packaging>
+  <name>l3water</name>
+  <description>L3 后端微服务工程（方案 C 立项，Phase 0 底座）。运行目录约定：l3back。</description>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.12</version>
+    <relativePath/>
+  </parent>
+
+  <properties>
+    <java.version>17</java.version>
+    <maven.compiler.release>17</maven.compiler.release>
+    <spring-cloud.version>2023.0.4</spring-cloud.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <modules>
+    <module>l3-security</module>
+    <module>l3-sysconfig</module>
+    <module>l3-core-domain</module>
+    <module>l3-connector</module>
+    <module>l3-metadata</module>
+    <module>l3-act</module>
+    <module>api-gateway</module>
+    <module>auth-portal-service</module>
+    <module>monitor-service</module>
+    <module>alarm-service</module>
+    <module>leak-service</module>
+    <module>routing-service</module>
+    <module>bpm-adapter-service</module>
+    <module>dispatch-service</module>
+    <module>equip-service</module>
+    <module>kpi-service</module>
+    <module>gis-service</module>
+    <module>file-service</module>
+    <module>system-service</module>
+    <module>mobile-service</module>
+  </modules>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <configuration>
+            <release>17</release>
+             
+            <encoding>UTF-8</encoding>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+   
+  <profiles>
+    <profile>
+      <id>community</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <l3.edition>community</l3.edition>
+      </properties>
+    </profile>
+  </profiles>
+</project>

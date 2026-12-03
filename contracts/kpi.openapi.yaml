@@ -1,0 +1,492 @@
+openapi: 3.0.3
+info:
+  title: L3 Kpi API (NB-KPI)
+  version: 0.1.0-kpi1
+  description: L3 Kpi API (NB-KPI)
+  x-l3-origin: new
+servers:
+  - url: /
+    description: 同源部署；/vdms/kpi/** 收敛到 kpi-service 8189（方案 B）
+tags:
+  - name: kpi-report
+    description: 7 张绩效报表（只读聚合）
+components:
+  schemas:
+    KpiReportRow:
+      type: object
+      description: 七张表高度同构：人员维度 + 合格/总数 + 完成率（后端现算）+ month + checkType
+      properties:
+        personId:
+          type: string
+          nullable: true
+        personName:
+          type: string
+          description: 人员名：REPAIR_MAN / LEAK_MAN / VALVE_MAN / DISPATCH_MAN / USERNAME
+        sender:
+          type: string
+          nullable: true
+          description: 上报人 Sender（repair/valve/ill/dispatch 视图有，leak/routing 无）
+        month:
+          type: string
+          pattern: ^[0-9]{6}$
+          description: 账期 yyyyMM
+        checkType:
+          type: string
+          nullable: true
+        finishTaskTimes:
+          type: number
+          nullable: true
+          description: FINISH_TASK_TIMES（01/02/03/04）
+        totalTaskTimes:
+          type: number
+          nullable: true
+          description: TOTAL_TASK_TIMES（01/02/03/04/05）
+        taskTimes:
+          type: number
+          nullable: true
+          description: TASK_TIMES（05 巡检任务完成率分子）
+        qualifiedOrder:
+          type: number
+          nullable: true
+          description: QUALIFIED_ORDER（06/07）
+        orderTotals:
+          type: number
+          nullable: true
+          description: ORDER_TOTALS（06/07）
+        rebackTimes:
+          type: number
+          nullable: true
+          description: REBACK_TIMES（06/07 退单次数）
+        rate:
+          type: number
+          description: 完成率 0-1（后端现算：分子/分母；分母为0时 null）
+        rebackRate:
+          type: number
+          nullable: true
+          description: 退单率 0-1（06/07：REBACK_TIMES/ORDER_TOTALS）
+    ErrorEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 1
+        msg:
+          type: string
+          example: 未登录或会话已过期
+        data:
+          type: string
+          nullable: true
+          example: null
+  parameters:
+    MonthStart:
+      name: monthStart
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9]{6}$
+      description: 起始账期 yyyyMM
+    MonthEnd:
+      name: monthEnd
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[0-9]{6}$
+      description: 结束账期 yyyyMM；省略=monthStart（单月）
+    CheckType:
+      name: checkType
+      in: query
+      required: false
+      schema:
+        type: string
+paths:
+  /vdms/kpi/repairTimely:
+    get:
+      operationId: kpi.report.repairTimely
+      tags:
+        - kpi-report
+      summary: NB-KPI-01 抢修及时性
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:225
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personName: 张鹏
+                      month: "202610"
+                      totalTaskTimes: 20
+                      finishTaskTimes: 19
+                      rate: 0.95
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/leakTimely:
+    get:
+      operationId: kpi.report.leakTimely
+      tags:
+        - kpi-report
+      summary: NB-KPI-02 漏损处理及时性
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:285
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personId: a8994be5-c56b-400a-a850-6e2135daaf7c
+                      personName: 张鹏
+                      month: "202610"
+                      totalTaskTimes: 15
+                      finishTaskTimes: 14
+                      rate: 0.93
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/valveTimely:
+    get:
+      operationId: kpi.report.valveTimely
+      tags:
+        - kpi-report
+      summary: NB-KPI-03 阀门处理及时性
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:255
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personName: 李强
+                      month: "202610"
+                      totalTaskTimes: 12
+                      finishTaskTimes: 12
+                      rate: 1
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/inspectionAbnormal:
+    get:
+      operationId: kpi.report.inspectionAbnormal
+      tags:
+        - kpi-report
+      summary: NB-KPI-04 巡检异常处理及时性
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:194
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personName: 王伟
+                      month: "202610"
+                      totalTaskTimes: 30
+                      finishTaskTimes: 28
+                      rate: 0.93
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/inspectionFinish:
+    get:
+      operationId: kpi.report.inspectionFinish
+      tags:
+        - kpi-report
+      summary: NB-KPI-05 巡检任务完成率
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:163
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personId: b1234be5-c56b-400a-a850-6e2135daaf00
+                      personName: 赵敏
+                      month: "202610"
+                      totalTaskTimes: 40
+                      taskTimes: 38
+                      rate: 0.95
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/dispatchEvent:
+    get:
+      operationId: kpi.report.dispatchEvent
+      tags:
+        - kpi-report
+      summary: NB-KPI-06 调度事件处理效率
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:103
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personName: 孙磊
+                      month: "202610"
+                      orderTotals: 50
+                      qualifiedOrder: 47
+                      rebackTimes: 3
+                      rate: 0.94
+                      rebackRate: 0.06
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/kpi/dispatchReback:
+    get:
+      operationId: kpi.report.dispatchReback
+      tags:
+        - kpi-report
+      summary: NB-KPI-07 调度退单统计
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-note: 实现语义以接口定义为准
+      x-l3-evidence: src/main/java/community/controller/kpi/KpiController.java:133
+      x-l3-legacy-call-site: needs-evidence
+      parameters:
+        - $ref: "#/components/parameters/MonthStart"
+        - $ref: "#/components/parameters/MonthEnd"
+        - $ref: "#/components/parameters/CheckType"
+      responses:
+        "200":
+          description: 数组；查无=[]
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KpiReportRow"
+              examples:
+                sample:
+                  value:
+                    - personName: 孙磊
+                      month: "202610"
+                      orderTotals: 50
+                      rebackTimes: 3
+                      rebackRate: 0.06
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null

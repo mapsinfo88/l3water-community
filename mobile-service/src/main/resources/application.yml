@@ -1,0 +1,54 @@
+server:
+  port: 8193
+  servlet:
+    context-path: /vdms
+
+spring:
+  application:
+    name: mobile-service
+
+mobile:
+  datasource:
+    url: ${L3_MOBILE_DB_URL:}
+    username: ${L3_MOBILE_DB_USER:}
+    password: ${L3_MOBILE_DB_PWD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  page:
+    max-size: 100
+    default-size: 20
+
+  upstream:
+    leak: ${L3_MOBILE_UPSTREAM_LEAK:http://localhost:8184/vdms}
+    equip: ${L3_MOBILE_UPSTREAM_EQUIP:http://localhost:8188/vdms}
+    routing: ${L3_MOBILE_UPSTREAM_ROUTING:http://localhost:8185/vdms}
+    dispatch: ${L3_MOBILE_UPSTREAM_DISPATCH:http://localhost:8187/vdms}
+
+  routes:
+
+    "0": "dispatch:/workLeak/submitLeakMobile:/workLeak/finishLeakMobile:/workLeak/acceptLeakTask:/workLeak/refuseLeakTask"
+    "1": "dispatch:/workRepair/submitRepairMobile:/workRepair/finishRepairMobile:/workRepair/acceptRepairTask:/workRepair/refuseRepairTask"
+    "2": "dispatch:/workWaterSupply/submitWaterSupplyMobile:/workWaterSupply/finishWaterSupplyMobile:/workWaterSupply/acceptWaterSupplyTask:/workWaterSupply/refuseWaterSupplyTask"
+    "3": "dispatch:/workEquip/submitEquipMobile:/workEquip/finishEquipMobile:/workEquip/acceptEquipTask:/workEquip/refuseEquipTask"
+    "4": "dispatch:/workLocation/submitLocationMobile:/workLocation/finishLocationMobile:/workLocation/acceptLocationTask:/workLocation/refuseLocationTask"
+    "6": "dispatch:/workIllRunWater/submitIllRunWaterMobile:/workIllRunWater/finishIllRunWaterMobile:/workIllRunWater/acceptIllRunWaterTask:/workIllRunWater/refuseIllRunWaterTask"
+
+    "7": "leak:/leak/go2LeakMobileTask"
+    "8": "equip:/equip/go2EquipMobileTask"
+    "9": "routing:/routing/updateAppRoutingTaskById"
+
+  max-batch-items: ${L3_MOBILE_MAX_BATCH:100}
+  timeout-ms: ${L3_MOBILE_TIMEOUT_MS:8000}
+
+l3:
+  jwt:
+    secret: ${L3_JWT_SECRET:}
+  mobile:
+    cors:
+      allowed-origins: ${L3_MOBILE_CORS_ORIGINS:http://localhost:5273,http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,http://localhost:3000,http://l3-web.lan:5273,http://l3-web.lan:5173,http://l3-web.lan:8080,http://l3-web.lan:3000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

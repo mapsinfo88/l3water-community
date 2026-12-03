@@ -1,0 +1,32 @@
+# 统一 LF 行尾（2026-11-11 双仓提交时补齐，供另一台机器 clone）
+#
+# 本机 core.autocrlf=true 会在检出时把 LF 反向写成 CRLF。
+# 后端启动脚本（env.bat / set-l3-env.bat / run-one-gis.bat 等）一旦变 CRLF，
+# cmd 会错位切分批处理行，call env.bat 静默失效 → %MVN% 为空 → 服务起不来
+# （见《L3-启动配置与启动流程说明》§8-1 与 §3.1 的两条硬规矩）。
+# 与 l3-web 的 .gitattributes 同口径，保证任意机器 clone 后行尾一致。
+* text=auto eol=lf
+
+# 显式再钉一次脚本类，避免 text=auto 把无扩展名或特殊编码的脚本判成二进制
+*.bat text eol=lf
+*.cmd text eol=lf
+*.sh text eol=lf
+
+# PowerShell 5.1 依赖 CRLF+BOM：无 BOM 会按 GBK 解析中文注释直接语法错（2026-11-25 实测），
+# 因此这两个脚本存 CRLF，git 也不要在 touch 时转回 LF（见提交 9dd2d76 的警告）
+*.ps1 text eol=crlf
+
+# git archive（打包发布）排除项：商业模块不随公开 release 分发。
+# export-ignore 只影响归档；公开无历史基线仍需移除商业源码与历史。
+l3-commercial/ export-ignore
+mapping-console-service/ export-ignore
+
+# 二进制资源显式声明，避免 text=auto 误判并改写字节
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.jar binary
+*.dll binary
+*.exe binary

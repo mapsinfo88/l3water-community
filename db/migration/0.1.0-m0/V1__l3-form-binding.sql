@@ -1,0 +1,12 @@
+CREATE TABLE `l3_form_binding` (
+  `ID` VARCHAR(64) NOT NULL,
+  `VERSIONID` VARCHAR(64) NOT NULL,
+  `NODEID` VARCHAR(128) NOT NULL,
+  `FORM_ID` VARCHAR(128) NOT NULL,
+  `UPDATED_AT` DATETIME NOT NULL,
+  `UPDATED_BY` VARCHAR(64) NULL,
+  PRIMARY KEY (`ID`),
+  UNIQUE KEY `uk_binding_version_node` (`VERSIONID`, `NODEID`),
+  KEY `idx_binding_version` (`VERSIONID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='新表单绑定（设计器写；老 bpm_eform_set 只读）';

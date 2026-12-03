@@ -1,0 +1,16 @@
+formId: example_form
+title: Example overlay
+fields:
+  - key: note
+    type: text
+    label: Note
+    required: true
+    maxLength: 80
+  - key: tags
+    type: multiselect
+    label: Tags
+    options:
+      - value: a
+        label: A
+      - value: b
+        label: B

@@ -1,0 +1,1140 @@
+openapi: 3.0.3
+info:
+  title: L3 供水管网 · bpm-adapter 内部流程接口
+  version: 0.2.0-flow5
+  description: L3 供水管网 · bpm-adapter 内部流程接口。
+servers:
+  - url: http://127.0.0.1:8186/vdms
+    description: 内部地址（context-path /vdms）；不经 api-gateway，未开外网端口
+tags:
+  - name: bpm-process
+    description: 流程实例（启动 / 终止）
+  - name: bpm-task
+    description: 运行任务（查询 / 完成 / 认领）
+  - name: bpm-def
+    description: 流程定义与变量（排障用）
+  - name: bpm-design
+    description: 设计器（新门户流程管理）：定义列表 / 取 XML / 存 XML / 运行实例
+paths:
+  /bpm/process/start:
+    post:
+      operationId: bpm.process.start
+      tags:
+        - bpm-process
+      summary: 启动流程实例并推进到首个用户任务
+      x-l3-identity: bearer（透传前端 token，服务间不另发凭据）
+      x-l3-read-write: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - versionId
+                - businessKey
+              properties:
+                versionId:
+                  type: string
+                  description: bpm_definition_version.VERSIONID
+                businessKey:
+                  type: string
+                startUserId:
+                  type: string
+                  description: 启动人（token sub）
+                variables:
+                  type: object
+                  additionalProperties: true
+                  description: 流程变量（条件网关用）
+      responses:
+        "200":
+          description: |-
+            成功：`{result:"success", processInstanceId, taskId, taskName, taskDefKey, ended}`
+            失败：`{result:"fail", message}`
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/task/complete:
+    post:
+      operationId: bpm.task.complete
+      tags:
+        - bpm-task
+      summary: 完成任务并按条件推进到下一节点
+      x-l3-read-write: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - taskId
+              properties:
+                taskId:
+                  type: string
+                userId:
+                  type: string
+                variables:
+                  type: object
+                  additionalProperties: true
+                  description: 本次提交的流程变量（如 leakAction / submit_flag / isSubmit）
+      responses:
+        "200":
+          description: 成功：{result:"success",processInstanceId,taskId,taskName,taskDefKey,ended}；ended=true 表示已到结束节点
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/task/claim:
+    post:
+      operationId: bpm.task.claim
+      tags:
+        - bpm-task
+      x-l3-read-write: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - taskId
+              properties:
+                taskId:
+                  type: string
+                userId:
+                  type: string
+      responses:
+        "200":
+          description: '{result:"success"} 或 {result:"fail",message}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/process/terminate:
+    post:
+      operationId: bpm.process.terminate
+      tags:
+        - bpm-process
+      summary: 终止流程实例（运行任务与执行清空，历史保留）
+      x-l3-read-write: write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - processInstanceId
+              properties:
+                processInstanceId:
+                  type: string
+      responses:
+        "200":
+          description: '{result:"success"} 或 {result:"fail",message}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/tasks:
+    get:
+      operationId: bpm.tasks
+      tags:
+        - bpm-task
+      x-l3-read-write: read
+      parameters:
+        - name: assignee
+          in: query
+          schema:
+            type: string
+          description: 指派给（语义：ASSIGNEE_ 等于此人 或 尚未认领）
+        - name: processInstanceId
+          in: query
+          schema:
+            type: string
+        - name: businessKey
+          in: query
+          schema:
+            type: string
+        - name: versionId
+          in: query
+          schema:
+            type: string
+          description: 流程版本号（bpm_definition_version.VERSIONID），只取该流程定义的任务
+      responses:
+        "200":
+          description: '{result:"success",tasks:[{taskId,taskName,taskDefKey,assignee,procInstId,procDefId,createTime,businessKey}],total}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/variables:
+    get:
+      operationId: bpm.variables
+      tags:
+        - bpm-def
+      summary: 取流程实例变量（排障用）
+      x-l3-read-write: read
+      parameters:
+        - name: processInstanceId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{result:"success",variables:{...}}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/definitions/{versionId}:
+    get:
+      operationId: bpm.definition
+      tags:
+        - bpm-def
+      summary: 流程定义自检（解析出的节点与带条件的出口流）
+      x-l3-read-write: read
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{result:"success",versionId,name,processKey,procDefId,startId,nodes,flows:[{from,to,condition}]}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/task/exists:
+    post:
+      tags:
+        - bpm-internal
+      summary: 判断任务是否还在运行（老 getJudgmentWorkFlowTaskId）
+      description: |-
+        前端 `data == 1` 判。只查 `act_ru_task`，已完成的任务查不到（与 Activiti
+        `TaskManager.getTaskById()` 语义一致）。
+      x-l3-read-write: read
+      parameters:
+        - name: taskId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 纯文本 1（存在）/ -1（不存在）
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum:
+                  - "1"
+                  - "-1"
+              examples:
+                exists:
+                  value: "1"
+                missing:
+                  value: "-1"
+  /bpm/task/existsBatch:
+    post:
+      tags:
+        - bpm-internal
+      summary: 批量判断任务是否还在运行（老 getBatchJudgmentWorkFlowTaskId）
+      description: 同样返回裸数字文本。
+      x-l3-read-write: read
+      parameters:
+        - name: taskIdsStr
+          in: query
+          required: true
+          schema:
+            type: string
+            example: id1,id2
+      responses:
+        "200":
+          description: 纯文本 1（全部存在）/ -1（有任一不存在或参数为空）
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum:
+                  - "1"
+                  - "-1"
+  /bpm/ping:
+    get:
+      operationId: bpm.ping
+      tags:
+        - bpm-def
+      summary: 存活探针（不查库）
+      x-l3-read-write: read
+      responses:
+        "200":
+          description: '{service:"bpm-adapter",engine:"l3-mini-bpmn"}'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /bpm/design/definitions:
+    get:
+      operationId: bpm.design.definitions
+      tags:
+        - bpm-design
+      summary: 流程定义列表（分页，含部署/停用状态与 XML 字节数）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: keyword
+          in: query
+          schema:
+            type: string
+          description: 模糊匹配 VERSIONID / DEFID / SUBJECT / DESCRIPTION / ACTDEFKEY
+        - name: deployStatus
+          in: query
+          schema:
+            type: string
+            enum:
+              - "0"
+              - "1"
+          description: 1=已部署、0=未部署；不传=全部
+        - name: pageNo
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                          version: "5"
+                          deployStatus: "1"
+                          disableStatus: "1"
+                          activeVersionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+                          actDefKey: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                          actDefId: actdef-355ace2c-e5c6-def3-1da9-3d811c9c0e94
+                          xmlBytes: 19596
+                      pageNo: 1
+                      pageSize: 20
+                      total: 18
+                      pages: 1
+    post:
+      operationId: bpm.design.createDefinition
+      tags:
+        - bpm-design
+      summary: 新建流程定义（同时落首个版本）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - subject
+              properties:
+                subject:
+                  type: string
+                  maxLength: 50
+                description:
+                  type: string
+                  maxLength: 1000
+                typeId:
+                  type: string
+                  description: 可选，须存在于 bpm_def_type
+                xml:
+                  type: string
+                  description: 可选，省略则生成最小模板
+            examples:
+              sample:
+                value:
+                  subject: 流量计校验流程
+                  description: 新建示例
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{defId,versionId,version,actDefId,xmlBytes}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      defId: def1a2b3c4d-11112222-3333-4444-5555-666677778888
+                      versionId: 9f1c2b3a-4d5e-4f60-8a9b-0c1d2e3f4a5b
+                      version: "1"
+                      actDefId: 3c4d5e6f-7a8b-4c9d-9e0f-1a2b3c4d5e6f
+                      xmlBytes: 812
+  /bpm/design/definitions/{versionId}/xml:
+    get:
+      operationId: bpm.design.definitionXml
+      tags:
+        - bpm-design
+      summary: 取单条 BPMN 2.0 原文（喂 bpmn-js importXML）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{versionId,version,defId,subject,deployStatus,disableStatus,updateTime,actDefId,xml,xmlBytes}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+    post:
+      operationId: bpm.design.saveDefinitionXml
+      tags:
+        - bpm-design
+      summary: 保存 BPMN 2.0 原文（校验 → 落库 → 清引擎缓存）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - xml
+              properties:
+                xml:
+                  type: string
+                  description: BPMN 2.0 XML 原文（bpmn-js saveXML 的输出可直接提交）
+                baseXmlHash:
+                  type: string
+                  description: |-
+                    可选。前端 importXML 时那份原文的 SHA-256（小写十六进制）。
+                    传了且与库里当前 DEFXML 的 SHA-256 不一致 → 返回 {code:1,msg:"定义已被他人修改..."}，
+            examples:
+              sample:
+                value:
+                  xml: <?xml version="1.0" encoding="UTF-8"?><definitions ...></definitions>
+                  baseXmlHash: 6f1ed002ab5595859014ebf0951522d9b31d1e2f0f6a2c0f4c0d1f0b3f6b9a11
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{versionId,xmlBytes,nodeCount,startId,processName}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/instances:
+    get:
+      operationId: bpm.design.instances
+      tags:
+        - bpm-design
+      summary: 运行中的流程实例（含当前节点，供 viewer 叠色）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: versionId
+          in: query
+          schema:
+            type: string
+          description: 只列该流程版本的实例；不传=全部
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - running
+              - finished
+              - all
+            default: running
+        - name: startUserId
+          in: query
+          schema:
+            type: string
+          description: 0.2.0-flow3 新增，精确匹配发起人
+        - name: startFrom
+          in: query
+          schema:
+            type: string
+          description: 0.2.0-flow3 新增，yyyy-MM-dd，按 START_TIME_ 起
+        - name: startTo
+          in: query
+          schema:
+            type: string
+          description: 0.2.0-flow3 新增，yyyy-MM-dd，按 START_TIME_ 止（含当日）
+        - name: pageNo
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList:[{processInstanceId,businessKey,procDefId,processName,startTime,startUserId,currentActId,taskId,taskName,taskDefKey,assignee,taskCreateTime}],pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/capabilities:
+    get:
+      operationId: bpm.design.capabilities
+      tags:
+        - bpm-design
+      summary: 引擎能力清单（前端据此生成调色板与校验规则，唯一真源）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{engine,level,supportedNodes,nodeSemantics,rejectedNodes,conditionExpression,maxXmlBytes}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      engine: l3-mini-bpmn
+                      level: L0-线性引擎
+                      supportedNodes:
+                        - startEvent
+                        - userTask
+                        - exclusiveGateway
+                        - inclusiveGateway
+                        - parallelGateway
+                        - endEvent
+                      maxXmlBytes: 5242880
+  /bpm/design/definitions/{defId}/versions:
+    post:
+      operationId: bpm.design.createVersion
+      tags:
+        - bpm-design
+      summary: 为已有定义新建版本（复制源版本 XML 或空白模板）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sourceVersionId:
+                  type: string
+                  description: 可选，复制哪个版本的 XML
+                xml:
+                  type: string
+                  description: 可选，直接给出新版本 XML
+            examples:
+              sample:
+                value:
+                  sourceVersionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{defId,versionId,version,actDefId,xmlBytes}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/definitions/{defId}/activate:
+    post:
+      operationId: bpm.design.activateVersion
+      tags:
+        - bpm-design
+      summary: 激活某个版本（写 bpm_definition_binding，引擎下一次 start 生效）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: defId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - versionId
+              properties:
+                versionId:
+                  type: string
+            examples:
+              sample:
+                value:
+                  versionId: 7bf8e60d-41fd-426e-a6df-bbf77adb560b
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{defId,versionId,previousVersionId}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/definitions/{versionId}/status:
+    patch:
+      operationId: bpm.design.setVersionStatus
+      tags:
+        - bpm-design
+      summary: 启用 / 停用某个版本（只改 DISABLESTATUS）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - disableStatus
+              properties:
+                disableStatus:
+                  type: string
+                  enum:
+                    - "0"
+                    - "1"
+                  description: 1=启用、0=停用
+            examples:
+              sample:
+                value:
+                  disableStatus: "0"
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{versionId,disableStatus,warnings}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/definitions/{versionId}:
+    delete:
+      operationId: bpm.design.deleteVersion
+      tags:
+        - bpm-design
+      summary: 删除版本（仅限未部署、未激活、无实例）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{versionId,deleted:true}}；失败：{code:1,msg}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/definitions/{versionId}/nodes:
+    get:
+      operationId: bpm.design.definitionNodes
+      tags:
+        - bpm-design
+      summary: 节点清单 + 当前办理人配置（读 BPMN 扩展属性）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList:[{id,type,name,assignee}],configured}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: start_1
+                          type: startEvent
+                          name: 开始
+                          assignee: null
+                        - id: task_1
+                          type: userTask
+                          name: 办理
+                          assignee:
+                            type: group
+                            value: ff7da9b3-cccb-462a-9c21-ff3afa64e8ca
+                      configured: 1
+  /bpm/design/assignee-candidates:
+    get:
+      operationId: bpm.design.assigneeCandidates
+      tags:
+        - bpm-design
+      summary: 办理人可选对象（用户 / 组）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - user
+              - group
+        - name: keyword
+          in: query
+          schema:
+            type: string
+          description: 模糊匹配用户名/姓名/组名；不传返回前 50 条
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList:[{id,name,username|groupType}]}}；type 非法 code=1'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - id: ff7da9b3-cccb-462a-9c21-ff3afa64e8ca
+                          name: 技术班
+                          groupType: "1"
+  /bpm/design/instances/{processInstanceId}:
+    get:
+      operationId: bpm.design.instanceDetail
+      tags:
+        - bpm-design
+      summary: 实例详情（活动轨迹 + 任务历史 + 变量）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{processInstanceId,businessKey,procDefId,processName,startTime,endTime,startUserId,ended,suspended,deleteReason,currentActIds,tasks,activities,variables}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+              examples:
+                sample:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      processInstanceId: 5792a6be-69c1-4a53-a257-404c6845335d
+                      businessKey: smoke-20261103
+                      processName: 测漏流程
+                      startTime: "2026-11-03 11:20:00"
+                      endTime: null
+                      startUserId: community-user
+                      ended: false
+                      suspended: false
+                      currentActIds:
+                        - UserTask25
+                      tasks:
+                        - taskId: adc9880b-144a-4f1f-9419-91bc16ee1e1b
+                          taskName: 添加、修改、删除测漏计划
+                          taskDefKey: UserTask25
+                          assignee: null
+                          startTime: "2026-11-03 11:20:01"
+                          endTime: null
+                      activities:
+                        - actId: UserTask25
+                          actName: 添加、修改、删除测漏计划
+                          actType: userTask
+                          startTime: "2026-11-03 11:20:01"
+                          endTime: null
+                      variables: []
+  /bpm/design/instances/{processInstanceId}/terminate:
+    post:
+      operationId: bpm.design.terminateInstance
+      tags:
+        - bpm-design
+      summary: 终止实例（必填原因，写入 DELETE_REASON_）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: 终止原因；省略则记「人工终止」
+            examples:
+              sample:
+                value:
+                  reason: 计划作废，人工终止
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{processInstanceId,terminated:true,reason}}；无权/已结束 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/instances/{processInstanceId}/suspend:
+    post:
+      operationId: bpm.design.suspendInstance
+      tags:
+        - bpm-design
+      summary: 挂起实例（不能认领/办理，数据保留）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{processInstanceId,suspended:true,changed}}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/design/instances/{processInstanceId}/resume:
+    post:
+      operationId: bpm.design.resumeInstance
+      tags:
+        - bpm-design
+      summary: 恢复实例（挂起 → 正常运行）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: processInstanceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{processInstanceId,suspended:false,changed}}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks:
+    get:
+      operationId: bpm.runtime.tasks
+      tags:
+        - bpm-task
+      summary: 我的任务列表（待办 / 已办 / 我发起 / 我参与）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - todo
+              - done
+              - started
+              - involved
+            default: todo
+        - name: pageNo
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 200
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}:
+    get:
+      operationId: bpm.runtime.taskDetail
+      tags:
+        - bpm-task
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{taskId,taskName,assignee,processInstanceId,processName,businessKey,versionId,candidates,comments,operable,sign}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}/claim:
+    post:
+      operationId: bpm.runtime.claimTask
+      tags:
+        - bpm-task
+      summary: 签收（把任务指派给自己）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{taskId,assignee}}；无权 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}/complete:
+    post:
+      operationId: bpm.runtime.completeTask
+      tags:
+        - bpm-task
+      summary: 办理（可带变量与意见）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment:
+                  type: string
+                vars:
+                  type: object
+                  additionalProperties: true
+            examples:
+              sample:
+                value:
+                  comment: 同意，按计划执行
+                  vars:
+                    isSubmit: "1"
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{processInstanceId,ended,tasks,waiting,sign}}；waiting=true 表示会签未达标、实例停在原节点
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}/transfer:
+    post:
+      operationId: bpm.runtime.transferTask
+      tags:
+        - bpm-task
+      summary: 转办（改办理人并留意见）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toUserId
+              properties:
+                toUserId:
+                  type: string
+                comment:
+                  type: string
+            examples:
+              sample:
+                value:
+                  toUserId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                  comment: 我不熟悉该片区，转给张三
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{taskId,assignee}}；目标不存在 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}/add-signer:
+    post:
+      operationId: bpm.runtime.addSigner
+      tags:
+        - bpm-task
+      summary: 加签（给当前任务追加一名会签人）
+      x-l3-read-write: write
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toUserId
+              properties:
+                toUserId:
+                  type: string
+                comment:
+                  type: string
+            examples:
+              sample:
+                value:
+                  toUserId: 66816a1c-bc0e-40a3-bf5b-d9931f6cd5cc
+                  comment: 请财务复核金额
+      responses:
+        "200":
+          description: 成功：{code:0,msg:"",data:{taskId(新任务),parentTaskId,signGroup,sign}}；目标不存在/无权 code=1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+  /bpm/runtime/tasks/{taskId}/signers:
+    get:
+      operationId: bpm.runtime.taskSigners
+      tags:
+        - bpm-task
+      summary: 会签进度（谁签了、还差几人、按什么规则）
+      x-l3-read-write: read
+      x-l3-identity: bearer
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: '{code:0,msg:"",data:{signGroup,mode,ratio,required,total,done,pending,signers[]}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CodeEnvelope"
+components:
+  schemas:
+    CodeEnvelope:
+      type: object
+      description: 统一信封（设计器端点用；既有 /bpm/* 内部端点仍是 {result,message}）
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+          description: 0=成功 1=失败
+        msg:
+          type: string
+        data:
+          nullable: true
+    ProcessVariable:
+      type: object
+      additionalProperties: true
+      description: 流程变量（字符串化后落 ACT_RU_VARIABLE.TEXT_）
+    TaskInfo:
+      type: object
+      properties:
+        taskId:
+          type: string
+        taskName:
+          type: string
+        taskDefKey:
+          type: string
+        assignee:
+          type: string
+          nullable: true
+        procInstId:
+          type: string
+        procDefId:
+          type: string
+        createTime:
+          type: string
+          format: date-time
+        businessKey:
+          type: string
+          nullable: true

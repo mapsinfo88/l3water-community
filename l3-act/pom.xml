@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-act</artifactId>
+  <name>l3-act</name>
+  <packaging>jar</packaging>
+  <description>
+    act_* 引擎表的共享适配层（方案 §11.10 收口的落点）。
+
+    为什么要独立成模块：收口前 act_* 的 SQL 散在引擎、控制器和 5 个业务服务里。
+    bpm-adapter 内部先收敛了一版，但巡检/测漏/设施维护仍各自 join 引擎表取流程任务 id——
+    它们不能依赖 bpm-adapter（那是应用，不是库），于是只能继续写 SQL。
+
+    实测依据（2026-11-24）：客户端到库单次往返 41 ms，把联查拆成 N 次 HTTP 调用
+    会让列表页从 1 次往返变成 N 次；所以跨服务复用必须走**同进程**的模块，而不是接口。
+
+    依赖取舍：
+      · 依赖 spring-jdbc（要 JdbcTemplate），但**不加 Spring 装配注解**——
+        本模块的类由使用方自己 new 出来传自己的 JdbcTemplate，
+        这样任何一个服务（数据源 bean 名字各不相同）都能直接用，不会因为
+        扫到 @Component 却找不到 bpmJdbcTemplate 而启动失败。
+      · 不依赖 spring-boot，保持轻量。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>mysql</groupId>
+      <artifactId>mysql-connector-java</artifactId>
+      <version>8.0.20</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

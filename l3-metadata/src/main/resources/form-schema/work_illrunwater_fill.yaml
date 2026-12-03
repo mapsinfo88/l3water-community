@@ -1,0 +1,32 @@
+formId: "work_illrunwater_fill"
+title: "违章跑水现场回填"
+fields:
+  - key: "photos"
+    type: "photo"
+    label: "图片详情"
+    maxCount: 6
+  - key: "videos"
+    type: "video"
+    label: "视频详情"
+    maxCount: 1
+  - key: "isBreakRun"
+    type: "switch"
+    label: "是否违章"
+  - key: "dealWay"
+    type: "multiselect"
+    label: "处理方式"
+    options:
+      - value: "1"
+        label: "交罚款"
+      - value: "2"
+        label: "保证书"
+      - value: "3"
+        label: "押金支票"
+  - key: "runWaterType"
+    type: "multiselect"
+    label: "违章跑水类型"
+    options:
+      - value: "1"
+        label: "设施损毁"
+      - value: "2"
+        label: "管道损坏"

@@ -1,0 +1,2 @@
+-- 模板文件：新建迁移时复制本目录，按 Release ID 重命名，V 编号在目录内递增。
+-- 在此写入本次变更 SQL；配套维护 precheck.sql、verify.sql 与 ROLLBACK.md。

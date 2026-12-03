@@ -1,0 +1,24 @@
+server:
+  port: 8181
+
+  servlet:
+    context-path: /vdms
+spring:
+  application:
+    name: auth-portal-service
+auth:
+  jwt:
+
+    secret: ${L3_JWT_SECRET:}
+    ttl-seconds: 43200
+  datasource:
+
+    url: ${L3_AUTH_DB_URL:}
+    username: ${L3_AUTH_DB_USER:}
+    password: ${L3_AUTH_DB_PWD:}
+  users: ${L3_AUTH_USERS:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

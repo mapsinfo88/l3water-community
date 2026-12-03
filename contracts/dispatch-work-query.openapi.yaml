@@ -1,0 +1,2064 @@
+openapi: 3.0.3
+info:
+  title: L3 Dispatch Work Query API（work* 只读查询 12 条）
+  version: 0.1.0-wq1
+  description: L3 Dispatch Work Query API（work* 只读查询 12 条）
+servers:
+  - url: /
+    description: 同源部署（接口走 /vdms）；全部前缀已收敛到 api-gateway 8180 分流 dispatch-service 8187
+tags:
+  - name: work-query
+    description: work* 六类任务单只读查询（新增端点，前端第七轮 §30 二确认）
+x-l3-origin: new
+components:
+  schemas:
+    WorkQueryListEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+            - 1
+        msg:
+          type: string
+        data:
+          allOf:
+            - $ref: "#/components/schemas/WorkQueryListData"
+          nullable: true
+          description: 成功时是分页对象；业务失败（code=1，如时间格式错）为 null
+    WorkQueryListData:
+      type: object
+      properties:
+        dataList:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            description: key 为表列原样
+        pageNo:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+    WorkQueryDetailEnvelope:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 0
+        msg:
+          type: string
+        data:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: 行对象（key 为表列原样）；查无时 null
+    Unauthorized:
+      type: object
+      properties:
+        code:
+          type: integer
+          enum:
+            - 1
+        msg:
+          type: string
+        data:
+          nullable: true
+paths:
+  /vdms/workLeak/listPage:
+    get:
+      operationId: workQuery.leak.listPage
+      tags:
+        - work-query
+      summary: 测漏任务单列表（分页）
+      description: 读 work_leak。固定排序 Send_Time desc, Leak_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Leak_ID / Leak_addr / Code（§38.3 Q1：单号纳入 keyword）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Leak_ID: leak-0001
+                          Code: XJ20261031001
+                          OperatorName: 张三
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Leak_Limit_Time: 3
+                          Leak_addr: 示例路 12 号
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.leak.listPagePost
+      tags:
+        - work-query
+      summary: 测漏任务单列表（分页）
+      description: 读 work_leak。固定排序 Send_Time desc, Leak_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Leak_ID / Leak_addr / Code（§38.3 Q1：单号纳入 keyword）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Leak_ID: leak-0001
+                          Code: XJ20261031001
+                          OperatorName: 张三
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Leak_Limit_Time: 3
+                          Leak_addr: 示例路 12 号
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workLeak/detail:
+    get:
+      operationId: workQuery.leak.detail
+      tags:
+        - work-query
+      summary: 测漏任务单详情（按主键）
+      description: |-
+        读 work_leak 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / leakId / Leak_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 leakId / Leak_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Leak_ID: leak-0001
+                      Code: XJ20261031001
+                      OperatorName: 张三
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Leak_Limit_Time: 3
+                      Leak_addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.leak.detailPost
+      tags:
+        - work-query
+      summary: 测漏任务单详情（按主键）
+      description: |-
+        读 work_leak 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / leakId / Leak_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 leakId / Leak_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Leak_ID: leak-0001
+                      Code: XJ20261031001
+                      OperatorName: 张三
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Leak_Limit_Time: 3
+                      Leak_addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workEquip/listPage:
+    get:
+      operationId: workQuery.equip.listPage
+      tags:
+        - work-query
+      summary: 设施维护任务单列表（分页）
+      description: 读 work_equip。固定排序 Send_Time desc, RepairForm_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 RepairForm_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - RepairForm_ID: equip-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: SHE-2026-0001
+                          OperatorName: 张鹏
+                          Repaired_Limit: 48
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.equip.listPagePost
+      tags:
+        - work-query
+      summary: 设施维护任务单列表（分页）
+      description: 读 work_equip。固定排序 Send_Time desc, RepairForm_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 RepairForm_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - RepairForm_ID: equip-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: SHE-2026-0001
+                          OperatorName: 张鹏
+                          Repaired_Limit: 48
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workEquip/detail:
+    get:
+      operationId: workQuery.equip.detail
+      tags:
+        - work-query
+      summary: 设施维护任务单详情（按主键）
+      description: |-
+        读 work_equip 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / repairformId / RepairForm_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 repairformId / RepairForm_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      RepairForm_ID: equip-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: SHE-2026-0001
+                      OperatorName: 张鹏
+                      Repaired_Limit: 48
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.equip.detailPost
+      tags:
+        - work-query
+      summary: 设施维护任务单详情（按主键）
+      description: |-
+        读 work_equip 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / repairformId / RepairForm_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 repairformId / RepairForm_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      RepairForm_ID: equip-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: SHE-2026-0001
+                      OperatorName: 张鹏
+                      Repaired_Limit: 48
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workRepair/listPage:
+    get:
+      operationId: workQuery.repair.listPage
+      tags:
+        - work-query
+      summary: 抢修任务单列表（分页）
+      description: 读 work_repair。固定排序 Send_Time desc, Repair_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Repair_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Repair_ID: repair-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: REP-2026-0001
+                          OperatorName: 张鹏
+                          Repair_LimitTime: 36
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.repair.listPagePost
+      tags:
+        - work-query
+      summary: 抢修任务单列表（分页）
+      description: 读 work_repair。固定排序 Send_Time desc, Repair_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Repair_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Repair_ID: repair-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: REP-2026-0001
+                          OperatorName: 张鹏
+                          Repair_LimitTime: 36
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workRepair/detail:
+    get:
+      operationId: workQuery.repair.detail
+      tags:
+        - work-query
+      summary: 抢修任务单详情（按主键）
+      description: |-
+        读 work_repair 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / repairId / Repair_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 repairId / Repair_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Repair_ID: repair-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: REP-2026-0001
+                      OperatorName: 张鹏
+                      Repair_LimitTime: 36
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.repair.detailPost
+      tags:
+        - work-query
+      summary: 抢修任务单详情（按主键）
+      description: |-
+        读 work_repair 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / repairId / Repair_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 repairId / Repair_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Repair_ID: repair-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: REP-2026-0001
+                      OperatorName: 张鹏
+                      Repair_LimitTime: 36
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workIllRunWater/listPage:
+    get:
+      operationId: workQuery.illRunWater.listPage
+      tags:
+        - work-query
+      summary: 违章跑水任务单列表（分页）
+      description: 读 work_illrunwater。固定排序 Send_Time desc, RiunWateForm_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 RiunWateForm_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - RiunWateForm_ID: illRunWater-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: ILL-2026-0001
+                          OperatorName: 张鹏
+                          LimitTime: 24
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.illRunWater.listPagePost
+      tags:
+        - work-query
+      summary: 违章跑水任务单列表（分页）
+      description: 读 work_illrunwater。固定排序 Send_Time desc, RiunWateForm_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 RiunWateForm_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - RiunWateForm_ID: illRunWater-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: ILL-2026-0001
+                          OperatorName: 张鹏
+                          LimitTime: 24
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workIllRunWater/detail:
+    get:
+      operationId: workQuery.illRunWater.detail
+      tags:
+        - work-query
+      summary: 违章跑水任务单详情（按主键）
+      description: |-
+        读 work_illrunwater 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / riunwateformId / RiunWateForm_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 riunwateformId / RiunWateForm_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      RiunWateForm_ID: illRunWater-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: ILL-2026-0001
+                      OperatorName: 张鹏
+                      LimitTime: 24
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.illRunWater.detailPost
+      tags:
+        - work-query
+      summary: 违章跑水任务单详情（按主键）
+      description: |-
+        读 work_illrunwater 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / riunwateformId / RiunWateForm_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 riunwateformId / RiunWateForm_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      RiunWateForm_ID: illRunWater-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: ILL-2026-0001
+                      OperatorName: 张鹏
+                      LimitTime: 24
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workLocation/listPage:
+    get:
+      operationId: workQuery.location.listPage
+      tags:
+        - work-query
+      summary: 漏点定位任务单列表（分页）
+      description: 读 work_location。固定排序 Send_Time desc, Location_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Location_ID / Location_Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Location_ID: location-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Location_Addr: 示例路 12 号
+                          Code: LOC-2026-0001
+                          OperatorName: 张鹏
+                          Limit_Hour: 12
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.location.listPagePost
+      tags:
+        - work-query
+      summary: 漏点定位任务单列表（分页）
+      description: 读 work_location。固定排序 Send_Time desc, Location_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 Location_ID / Location_Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - Location_ID: location-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Location_Addr: 示例路 12 号
+                          Code: LOC-2026-0001
+                          OperatorName: 张鹏
+                          Limit_Hour: 12
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workLocation/detail:
+    get:
+      operationId: workQuery.location.detail
+      tags:
+        - work-query
+      summary: 漏点定位任务单详情（按主键）
+      description: |-
+        读 work_location 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / locationId / Location_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 locationId / Location_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Location_ID: location-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Location_Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: LOC-2026-0001
+                      OperatorName: 张鹏
+                      Limit_Hour: 12
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.location.detailPost
+      tags:
+        - work-query
+      summary: 漏点定位任务单详情（按主键）
+      description: |-
+        读 work_location 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / locationId / Location_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 locationId / Location_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      Location_ID: location-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Location_Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: LOC-2026-0001
+                      OperatorName: 张鹏
+                      Limit_Hour: 12
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workWaterSupply/listPage:
+    get:
+      operationId: workQuery.waterSupply.listPage
+      tags:
+        - work-query
+      summary: 停水（供水）任务单列表（分页）
+      description: 读 work_watersupply。固定排序 Send_Time desc, CutWater_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 CutWater_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - CutWater_ID: waterSupply-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: CUT-2026-0001
+                          OperatorName: 张鹏
+                          Plan_End_Time: 2026-11-05T18:00:00.000Z
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.waterSupply.listPagePost
+      tags:
+        - work-query
+      summary: 停水（供水）任务单列表（分页）
+      description: 读 work_watersupply。固定排序 Send_Time desc, CutWater_ID desc；pageNo 从 1 起，pageSize 默认 20、上限 200
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: pageNo
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+        - name: taskStatus
+          in: query
+          required: false
+          schema:
+            type: string
+            example: 1,2
+          description: 逗号分隔；值域 1/2/3/4/5/-1；非法值被忽略（全非法=不过滤）
+        - name: startTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-01"
+          description: Send_Time 下界（含）；格式错回 code=1
+        - name: endTime
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-10-31"
+          description: Send_Time 上界（含）
+        - name: keyword
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 模糊匹配 CutWater_ID / Addr
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:{dataList,pageNo,pageSize,total,pages}}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryListEnvelope"
+              examples:
+                成功:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList:
+                        - CutWater_ID: waterSupply-0001
+                          Task_State: "1"
+                          Send_Time: "2026-10-31 09:30:00"
+                          Addr: 示例路 12 号
+                          Code: CUT-2026-0001
+                          OperatorName: 张鹏
+                          Plan_End_Time: 2026-11-05T18:00:00.000Z
+                      pageNo: 1
+                      pageSize: 20
+                      total: 1
+                      pages: 1
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      dataList: []
+                      pageNo: 1
+                      pageSize: 20
+                      total: 0
+                      pages: 0
+                时间格式错:
+                  value:
+                    code: 1
+                    msg: 时间格式转换发生异常！
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+  /vdms/workWaterSupply/detail:
+    get:
+      operationId: workQuery.waterSupply.detail
+      tags:
+        - work-query
+      summary: 停水（供水）任务单详情（按主键）
+      description: |-
+        读 work_watersupply 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / cutwaterId / CutWater_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 cutwaterId / CutWater_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      CutWater_ID: waterSupply-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: CUT-2026-0001
+                      OperatorName: 张鹏
+                      Plan_End_Time: 2026-11-05T18:00:00.000Z
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null
+    post:
+      operationId: workQuery.waterSupply.detailPost
+      tags:
+        - work-query
+      summary: 停水（供水）任务单详情（按主键）
+      description: |-
+        读 work_watersupply 单行，key 为表列原样。查无回 {code:0,msg:"",data:null}（空态，不是错误）。
+        主键参数三种写法都收：id / cutwaterId / CutWater_ID
+      x-l3-origin: new
+      x-l3-read-write: read
+      x-l3-identity: session
+      x-l3-evidence: 无老源码；实现 dispatch-service WorkListController + JdbcWorkListQuery（0.1.0-wq1）
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: POST 同 GET（设计：GET/POST 都收，三变体可用）；结构件自同路径 GET 合成
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 业务单主键（也接受 cutwaterId / CutWater_ID 写法）
+      responses:
+        "200":
+          description: '{code:0, msg:"", data:行对象或 null}'
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkQueryDetailEnvelope"
+              examples:
+                命中:
+                  value:
+                    code: 0
+                    msg: ""
+                    data:
+                      CutWater_ID: waterSupply-0001
+                      Task_State: "1"
+                      Send_Time: "2026-10-31 09:30:00"
+                      Addr: 示例路 12 号
+                      Finish_Time: null
+                      Process_ID: 示例流程实例
+                      Code: CUT-2026-0001
+                      OperatorName: 张鹏
+                      Plan_End_Time: 2026-11-05T18:00:00.000Z
+                查无:
+                  value:
+                    code: 0
+                    msg: ""
+                    data: null
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已失效
+                    data: null

@@ -1,0 +1,2737 @@
+openapi: 3.0.3
+info:
+  title: L3 Dispatch Work API（六类任务单）
+  version: 0.1.0-tid1
+  description: L3 Dispatch Work API（六类任务单）
+servers:
+  - url: /
+    description: 同源部署；/vdms/workLeak/**、/vdms/workEquip/**、/vdms/workRepair/**、/vdms/workIllRunWater/**、/vdms/workLocation/**、/vdms/workWaterSupply/** 由 api-gateway 8180 分流 dispatch-service 8187
+tags:
+  - name: dispatch-work
+    description: 六类任务单流转（生成 → 接/拒 → 移动端提交 → 移动端完结 → 平台结单）
+x-l3-origin: verified
+components:
+  parameters:
+    id:
+      name: id
+      in: query
+      required: true
+      schema:
+        type: string
+    taskId:
+      name: taskId
+      in: query
+      required: true
+      schema:
+        type: string
+      description: 流程任务 ID（从上一个动作的 nextTaskId 取，或查 bpm-adapter /bpm/tasks）
+    eventId:
+      name: eventId
+      in: query
+      required: true
+      schema:
+        type: string
+    formtype:
+      name: formtype
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+          - LEAK
+          - ILLRUNWATER
+          - EQUIP
+          - REPAIR
+      description: 从别的任务单详情页发起子单时传；此时不改事件状态，只在父单回写子单主键
+    parentFormId:
+      name: parentFormId
+      in: query
+      required: false
+      schema:
+        type: string
+    userId:
+      name: userId
+      in: query
+      required: false
+      schema:
+        type: string
+  schemas:
+    Result:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+            - success
+            - fail
+        message:
+          type: string
+        nextTaskId:
+          type: string
+          description: 下一个待办任务 ID（make/accept/refuse/finishMobile/finishTask 成功时有）
+paths:
+  /vdms/workLeak/makeLeakTask:
+    post:
+      operationId: workLeak.makeLeakTask
+      tags:
+        - dispatch-work
+      summary: 生成测漏任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:207
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                leakAddr:
+                  type: string
+                LeakAddrX:
+                  type: string
+                LeakAddrY:
+                  type: string
+                eventLevel:
+                  type: string
+                leakLimitTime:
+                  type: integer
+                eventdesc:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLeak/acceptLeakTask:
+    post:
+      operationId: workLeak.acceptLeakTask
+      tags:
+        - dispatch-work
+      summary: 领取测漏任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:266
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLeak/refuseLeakTask:
+    post:
+      operationId: workLeak.refuseLeakTask
+      tags:
+        - dispatch-work
+      summary: 退回测漏任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:323
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLeak/submitLeakMobile:
+    post:
+      operationId: workLeak.submitLeakMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交测漏任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:382
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLeak/finishLeakMobile:
+    post:
+      operationId: workLeak.finishLeakMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结测漏任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:447
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLeak/finishLeakTask:
+    post:
+      operationId: workLeak.finishLeakTask
+      tags:
+        - dispatch-work
+      summary: 测漏结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLeakController.java:518
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/makeEquipTask:
+    post:
+      operationId: workEquip.makeEquipTask
+      tags:
+        - dispatch-work
+      summary: 生成设备维修任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:229
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                addr:
+                  type: string
+                addrX:
+                  type: string
+                addrY:
+                  type: string
+                eventLevel:
+                  type: string
+                repairedLimit:
+                  type: integer
+                accidDesc:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/acceptEquipTask:
+    post:
+      operationId: workEquip.acceptEquipTask
+      tags:
+        - dispatch-work
+      summary: 领取设备维修任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:308
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/refuseEquipTask:
+    post:
+      operationId: workEquip.refuseEquipTask
+      tags:
+        - dispatch-work
+      summary: 退回设备维修任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:370
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/submitEquipMobile:
+    post:
+      operationId: workEquip.submitEquipMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交设备维修任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:457
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/finishEquipMobile:
+    post:
+      operationId: workEquip.finishEquipMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结设备维修任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:519
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workEquip/finishEquipTask:
+    post:
+      operationId: workEquip.finishEquipTask
+      tags:
+        - dispatch-work
+      summary: 设备维修结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkEquipController.java:592
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/makeRepairTask:
+    post:
+      operationId: workRepair.makeRepairTask
+      tags:
+        - dispatch-work
+      summary: 生成抢修任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:188
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                addr:
+                  type: string
+                addrX:
+                  type: string
+                addrY:
+                  type: string
+                repairLimittime:
+                  type: integer
+                eventLevel:
+                  type: string
+                accDesc:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/acceptRepairTask:
+    post:
+      operationId: workRepair.acceptRepairTask
+      tags:
+        - dispatch-work
+      summary: 领取抢修任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:242
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/refuseRepairTask:
+    post:
+      operationId: workRepair.refuseRepairTask
+      tags:
+        - dispatch-work
+      summary: 退回抢修任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:301
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/submitRepairMobile:
+    post:
+      operationId: workRepair.submitRepairMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交抢修任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:388
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/finishRepairMobile:
+    post:
+      operationId: workRepair.finishRepairMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结抢修任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:442
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workRepair/finishRepairTask:
+    post:
+      operationId: workRepair.finishRepairTask
+      tags:
+        - dispatch-work
+      summary: 抢修结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkRepairController.java:512
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/makeIllRunWaterTask:
+    post:
+      operationId: workIllRunWater.makeIllRunWaterTask
+      tags:
+        - dispatch-work
+      summary: 生成异常用水任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:197
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                addr:
+                  type: string
+                addrX:
+                  type: string
+                addrY:
+                  type: string
+                eventLevel:
+                  type: string
+                limittime:
+                  type: integer
+                accDesc:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/acceptIllRunWaterTask:
+    post:
+      operationId: workIllRunWater.acceptIllRunWaterTask
+      tags:
+        - dispatch-work
+      summary: 领取异常用水任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:248
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/refuseIllRunWaterTask:
+    post:
+      operationId: workIllRunWater.refuseIllRunWaterTask
+      tags:
+        - dispatch-work
+      summary: 退回异常用水任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:307
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/submitIllRunWaterMobile:
+    post:
+      operationId: workIllRunWater.submitIllRunWaterMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交异常用水任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:366
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/finishIllRunWaterMobile:
+    post:
+      operationId: workIllRunWater.finishIllRunWaterMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结异常用水任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:422
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workIllRunWater/finishIllRunWaterTask:
+    post:
+      operationId: workIllRunWater.finishIllRunWaterTask
+      tags:
+        - dispatch-work
+      summary: 异常用水结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkIllRunWaterController.java:494
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/makeLocationTask:
+    post:
+      operationId: workLocation.makeLocationTask
+      tags:
+        - dispatch-work
+      summary: 生成定位任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:203
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                limitHour:
+                  type: integer
+                locationAddr:
+                  type: string
+                locationAddrX:
+                  type: string
+                locationAddrY:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/acceptLocationTask:
+    post:
+      operationId: workLocation.acceptLocationTask
+      tags:
+        - dispatch-work
+      summary: 领取定位任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:257
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/refuseLocationTask:
+    post:
+      operationId: workLocation.refuseLocationTask
+      tags:
+        - dispatch-work
+      summary: 退回定位任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:315
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/submitLocationMobile:
+    post:
+      operationId: workLocation.submitLocationMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交定位任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:392
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+        - name: precisePositionX
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+        - name: precisePositionY
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: 精确定位纬度，写 work_location.Precise_Position_Y
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/finishLocationMobile:
+    post:
+      operationId: workLocation.finishLocationMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结定位任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:449
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workLocation/finishLocationTask:
+    post:
+      operationId: workLocation.finishLocationTask
+      tags:
+        - dispatch-work
+      summary: 定位结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkLocationController.java:513
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/makeWaterSupplyTask:
+    post:
+      operationId: workWaterSupply.makeWaterSupplyTask
+      tags:
+        - dispatch-work
+      summary: 生成停水/通水任务单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:185
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/eventId"
+        - $ref: "#/components/parameters/formtype"
+        - $ref: "#/components/parameters/parentFormId"
+        - $ref: "#/components/parameters/userId"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+                operator:
+                  type: string
+                addr:
+                  type: string
+                addrX:
+                  type: string
+                addrY:
+                  type: string
+                valve:
+                  type: string
+                eventLevel:
+                  type: string
+                cutwaterReason:
+                  type: string
+                planCutwateRtime:
+                  type: string
+                planEndTime:
+                  type: string
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/acceptWaterSupplyTask:
+    post:
+      operationId: workWaterSupply.acceptWaterSupplyTask
+      tags:
+        - dispatch-work
+      summary: 领取停水/通水任务
+      description: 接单：accept=true 走 BPMN 网关通过分支；状态置 2（已接单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:289
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，请勿重复操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/refuseWaterSupplyTask:
+    post:
+      operationId: workWaterSupply.refuseWaterSupplyTask
+      tags:
+        - dispatch-work
+      summary: 退回停水/通水任务
+      description: 拒单：accept=false 走打回分支；状态置 -1（已拒单）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:350
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 与 accept 同一档语义修正：新服务先推流程再改表。wire 不变，成败仍看 result
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单已经接单，不能再拒单了
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/submitWaterSupplyMobile:
+    post:
+      operationId: workWaterSupply.submitWaterSupplyMobile
+      tags:
+        - dispatch-work
+      summary: 移动端提交停水/通水任务（只改库）
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:446
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/userId"
+        - name: fileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 附件文件名列表（逗号分隔）；有值时落 attachment 并把批次号回写行上 batch_num（ 补声明，实现见 WorkTaskService.submitMobile）
+        - name: videoFileNames
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 视频文件名列表（逗号分隔，）；与 fileNames 共用同一批次目录，落 attachment 并写 Video 列；fileNames 写 Image 列
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                失败:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                已完成再提交:
+                  value:
+                    result: fail
+                    message: 已经完成，不能继续操作
+                已拒单再提交:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单再提交:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                更新零行:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/finishWaterSupplyMobile:
+    post:
+      operationId: workWaterSupply.finishWaterSupplyMobile
+      tags:
+        - dispatch-work
+      summary: 移动端完结停水/通水任务
+      description: 状态置 4（已完成）+ 填 Finish_Time + 回写 Event.Finish_Time，然后推流程
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:506
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 实现语义以接口定义为准
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                未接单就完成:
+                  value:
+                    result: fail
+                    message: 请先接单，再继续操作
+                已拒单:
+                  value:
+                    result: fail
+                    message: 已经拒单，不能继续操作
+                已结单:
+                  value:
+                    result: fail
+                    message: 已经结单，不能继续操作
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null
+  /vdms/workWaterSupply/finishWaterSupplyTask:
+    post:
+      operationId: workWaterSupply.finishWaterSupplyTask
+      tags:
+        - dispatch-work
+      summary: 停水/通水结单
+      x-l3-origin: verified
+      x-l3-read-write: write
+      x-l3-identity: session
+      x-l3-evidence: src/main/java/community/controller/dispatch/WorkWaterSupplyController.java:578
+      x-l3-legacy-call-site: needs-evidence
+      x-l3-note: 流程的最后一跳，后端会多一次 bpm-adapter 调用（查不到待办节点时还会多一次 /bpm/process/active）；策略按流程写超时 30s、不自动重试（result 未知先查状态）
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - $ref: "#/components/parameters/taskId"
+        - $ref: "#/components/parameters/userId"
+      responses:
+        "200":
+          description: result 信封（HTTP 恒 200，成败看 result）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Result"
+              examples:
+                成功:
+                  value:
+                    result: success
+                    message: 任务提交成功！
+                    nextTaskId: "10086"
+                失败:
+                  value:
+                    result: fail
+                    message: 业务操作失败！
+                任务单不存在:
+                  value:
+                    result: fail
+                    message: 该任务单不存在
+                taskId 缺失或不属于当前用户:
+                  value:
+                    result: fail
+                    message: 操作失败！该任务不属于你办理或传入TaskId值不正确！
+                流程推进失败（业务表已改，只是没进下一节点）:
+                  value:
+                    result: fail
+                    message: 表单数据保存成功，但未成功提交到下一节点，请到电脑端操作！
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 1
+                  msg:
+                    type: string
+                    example: 未登录或会话已过期
+                  data:
+                    type: string
+                    nullable: true
+                    example: null
+              examples:
+                未登录:
+                  value:
+                    code: 1
+                    msg: 未登录或会话已过期
+                    data: null

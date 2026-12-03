@@ -1,0 +1,159 @@
+formId: "work_repair_fill"
+title: "抢修现场回填"
+fields:
+  - key: "expectEndTime"
+    type: "datetime"
+    label: "预计完成时间"
+  - key: "planEndTime"
+    type: "datetime"
+    label: "计划完成时间"
+  - key: "shutGateTime"
+    type: "datetime"
+    label: "关阀时间"
+  - key: "runWaterTime"
+    type: "datetime"
+    label: "通水时间"
+  - key: "isCutWater"
+    type: "switch"
+    label: "是否停水"
+  - key: "addTime"
+    type: "number"
+    label: "追加停水时间"
+    unit: "分钟"
+    min: 0
+    decimals: 0
+  - key: "leakLocation"
+    type: "switch"
+    label: "是否漏点定位"
+  - key: "dangerLocation"
+    type: "text"
+    label: "隐患位置"
+    maxLength: 100
+  - key: "leakLimit"
+    type: "number"
+    label: "漏点时限"
+    min: 0
+    decimals: 0
+  - key: "locationResult"
+    type: "text"
+    label: "定位结果"
+    multiline: true
+    maxLength: 255
+  - key: "isDelay"
+    type: "switch"
+    label: "是否延迟"
+  - key: "delayReason"
+    type: "text"
+    label: "延迟理由"
+    multiline: true
+    maxLength: 255
+  - key: "pipeDiameter"
+    type: "multiselect"
+    label: "按管径统计"
+    options:
+      - value: "1"
+        label: "大于等于DN80"
+      - value: "2"
+        label: "小于DN80"
+  - key: "pipeMateial"
+    type: "multiselect"
+    label: "按管材统计"
+    options:
+      - value: "1"
+        label: "钢管"
+      - value: "2"
+        label: "普通铸铁管"
+      - value: "3"
+        label: "球墨铸铁管"
+      - value: "4"
+        label: "PE管"
+      - value: "5"
+        label: "PPR管"
+      - value: "6"
+        label: "其它"
+  - key: "runWaterReason"
+    type: "multiselect"
+    label: "按跑水原因统计"
+    options:
+      - value: "1"
+        label: "外力破坏"
+      - value: "2"
+        label: "老化腐蚀"
+      - value: "3"
+        label: "施工质量"
+      - value: "4"
+        label: "管材质量"
+      - value: "5"
+        label: "土壤冻胀"
+      - value: "6"
+        label: "不均匀沉降"
+      - value: "7"
+        label: "接口"
+      - value: "8"
+        label: "温差效应"
+      - value: "9"
+        label: "其它"
+  - key: "digCoverType"
+    type: "multiselect"
+    label: "开挖方式"
+    options:
+      - value: "1"
+        label: "机械开挖"
+      - value: "2"
+        label: "人工开挖"
+  - key: "digPersonNum"
+    type: "number"
+    label: "开挖覆土人数"
+    min: 0
+    decimals: 0
+  - key: "subpackageCost"
+    type: "number"
+    label: "外包成本"
+    unit: "元"
+    min: 0
+  - key: "car"
+    type: "number"
+    label: "车辆"
+    min: 0
+    decimals: 0
+  - key: "carNum"
+    type: "number"
+    label: "车次"
+    min: 0
+    decimals: 0
+  - key: "mileage"
+    type: "number"
+    label: "行驶里程"
+    unit: "km"
+    min: 0
+    decimals: 1
+  - key: "totalMileage"
+    type: "number"
+    label: "行驶总里程"
+    unit: "km"
+    min: 0
+    decimals: 1
+  - key: "material"
+    type: "number"
+    label: "材料"
+    unit: "元"
+    min: 0
+  - key: "repairManNum"
+    type: "number"
+    label: "抢修人员"
+    unit: "人"
+    min: 0
+    decimals: 0
+  - key: "repairCost"
+    type: "number"
+    label: "抢修成本"
+    unit: "元"
+    min: 0
+  - key: "photos"
+    type: "photo"
+    label: "现场照片"
+    maxCount: 3
+  - key: "videos"
+    type: "video"
+    label: "现场视频"
+    maxCount: 1

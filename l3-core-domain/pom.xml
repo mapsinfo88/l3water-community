@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.l3water</groupId>
+    <artifactId>l3water</artifactId>
+    <version>0.1.0-m0</version>
+  </parent>
+
+  <artifactId>l3-core-domain</artifactId>
+  <name>l3-core-domain</name>
+  <packaging>jar</packaging>
+  <description>
+    稳定领域模型（数据契约解耦的「稳定层」）。
+    刻意零第三方依赖（不用 Spring / Jackson / Lombok），只含 JDK 类型 + record，
+    保证任何模块都能引用而不引入传递依赖，也保证开源核心可独立分发（BSD 侧无污染）。
+    字段来源逐条锚定现有真实 wire 投影，不发明字段；语义未证实的字段在 Javadoc 里显式标注。
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

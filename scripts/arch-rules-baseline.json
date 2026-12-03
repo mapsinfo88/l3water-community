@@ -1,0 +1,18 @@
+{
+  "measuredAt": "2026-11-24",
+  "controllers": 55,
+  "r1_untypedMapInController": 645,
+  "r2_boilerplateTotal": 81,
+  "r2_boilerplate": {
+    "CodeEnvelope.java": 13,
+    "SecurityConfig.java": 12,
+    "BearerAuthFilter.java": 12,
+    "WebConfig.java": 12,
+    "AuthzConfig.java": 12,
+    "DbRevocationStore.java": 11,
+    "BusinessExceptionHandler.java": 9
+  },
+  "r3_legacyColumnInController": 5,
+  "r5_actRefsInBpmAdapter": 0,
+  "r6_actRefsCrossService": 15
+}
